@@ -1,0 +1,678 @@
+import './styles/fonts.ts';
+import './styles/tokens.css';
+import './styles/app.css';
+import { StrictMode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { PointerEvent, RefObject } from 'react';
+import { createRoot } from 'react-dom/client';
+import { navigateTo, showLoginPrompt } from '@devvit/web/client';
+import type { ArchiveDay, DayMeta, LbRow, RecentLine, RunError, RunResult } from '../shared/api.ts';
+import { CONDITION_LABEL } from '../shared/daily.ts';
+import { decodeLine } from '../shared/encoding.ts';
+import { f100For, iqLabel, lineIQ, scoreLine, tiersFor } from '../shared/rules.ts';
+import { solve } from '../shared/solver.ts';
+import type { Tier } from '../shared/types.ts';
+import { api, runError } from './lib/api.ts';
+import * as audio from './lib/audio.ts';
+import {
+  countdown, fmt, freshPct, groovesFrom, haptic, initials, lsGet, lsSet, mountainFor, postDay, postUrl, prefersReducedMotion, todayId,
+} from './lib/game.ts';
+import { gates, nearCliff, nearestGate, popStep, stateOf, tryStep } from './lib/planner.ts';
+import { useDay } from './lib/useDay.ts';
+import type { Animate } from './lib/useDay.ts';
+import type { Stage } from './render/stage.ts';
+import { TIER_COLORS } from './render/palette.ts';
+import { MountainCanvas } from './ui/MountainCanvas.tsx';
+import { CountUp, Icon, StreakDots } from './ui/bits.tsx';
+import { ArchiveSheet, HelpSheet, LeaderboardSheet } from './ui/Sheets.tsx';
+
+type Practice = { day: DayMeta; tracks: number[]; riders: number; recent: RecentLine[] };
+type ResultView = {
+  practice: boolean;
+  line: number[];
+  bestLine: number[];
+  iq: number;
+  score: number;
+  freshPct: number;
+  firstTracks: number;
+  ridersBefore: number;
+  rank: number;
+  riders: number;
+  streak: number;
+  shared?: 'user' | 'app' | undefined;
+};
+type SheetKind = 'lb' | 'archive' | 'help' | null;
+
+const HINTS = {
+  gate: 'Drag from a gate down to the lodge.',
+  tracked: 'Tracked snow scores less. Every rider leaves tracks.',
+  cliff: 'Go straight 2 cells to jump.',
+  carve: 'S-turns build a carve combo.',
+} as const;
+
+function useHeight(): [RefObject<HTMLElement | null>, number] {
+  const ref = useRef<HTMLElement | null>(null);
+  const [h, setH] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setH(el.getBoundingClientRect().height));
+    ro.observe(el);
+    setH(el.getBoundingClientRect().height);
+    return () => ro.disconnect();
+  });
+  return [ref, h];
+}
+
+function useWide(): boolean {
+  const [wide, setWide] = useState(() => window.innerWidth >= 900);
+  useEffect(() => {
+    const on = () => setWide(window.innerWidth >= 900);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return wide;
+}
+
+function fromRun(r: RunResult, w: number, h: number): ResultView {
+  return {
+    practice: false,
+    line: decodeLine(r.line, w, h) ?? [],
+    bestLine: decodeLine(r.bestLine, w, h) ?? [],
+    iq: r.iq, score: r.score, freshPct: r.freshPct, firstTracks: r.firstTracks, ridersBefore: r.ridersBefore,
+    rank: r.rank, riders: r.riders, streak: r.streak, shared: r.shared,
+  };
+}
+
+function Game() {
+  const pd = postDay();
+  const stage = useRef<Stage | null>(null);
+  const animate = useRef<Animate | null>(null);
+  const day = useDay(pd, animate);
+  const { init } = day;
+  const reduced = useMemo(() => prefersReducedMotion(), []);
+  const wide = useWide();
+
+  const [practice, setPractice] = useState<Practice | null>(null);
+  const [cols, setColsState] = useState<number[]>([]);
+  const colsRef = useRef<number[]>([]);
+  const [cursor, setCursor] = useState<number | null>(null);
+  const [phase, setPhase] = useState<'plan' | 'ride' | 'result'>('plan');
+  const [result, setResult] = useState<ResultView | null>(null);
+  const [rideErr, setRideErr] = useState<RunError | null>(null);
+  const [rideScore, setRideScore] = useState(0);
+  const [sheet, setSheet] = useState<SheetKind>(null);
+  const [hint, setHint] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [muted, setMuted] = useState(true);
+  const [ghost, setGhost] = useState(false);
+  const [highlight, setHighlight] = useState<{ u: string; cols: number[] } | null>(null);
+  const [subscribed, setSubscribed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [rollover, setRollover] = useState<string | null>(null);
+  const [onboarding, setOnboarding] = useState(false);
+  const seen = useRef<Set<string>>(new Set((lsGet('ft:hints') ?? '').split(',').filter(Boolean)));
+  const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastFlash = useRef(0);
+  const decided = useRef(false);
+
+  // the mountain in play: today's, or a past one in practice
+  const m = practice ? mountainFor(practice.day.dayId, practice.day.attempt) : day.m;
+  const meta: DayMeta | null = practice?.day ?? init?.day ?? null;
+  const tiers: Tier[] = useMemo(() => (practice ? tiersFor(practice.tracks, practice.riders) : day.tiers), [practice, day.tiers]);
+  const grooves = useMemo(() => (practice && m ? groovesFrom(m, practice.recent) : day.grooves), [practice, m, day.grooves]);
+  const isPractice = Boolean(practice);
+
+  const setCols = useCallback((next: number[]) => {
+    colsRef.current = next;
+    setColsState(next);
+  }, []);
+
+  const say = useCallback((text: string) => {
+    setToast(text);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 2600);
+  }, []);
+
+  const hintOnce = useCallback((id: keyof typeof HINTS) => {
+    if (seen.current.has(id)) return;
+    seen.current.add(id);
+    lsSet('ft:hints', [...seen.current].join(','));
+    setHint(HINTS[id]);
+    if (hintTimer.current) clearTimeout(hintTimer.current);
+    hintTimer.current = setTimeout(() => setHint(null), 3800);
+  }, []);
+
+  // first load: decide what to show
+  useEffect(() => {
+    if (!init || !day.m || decided.current) return;
+    decided.current = true;
+    const mm = day.m;
+    if (!init.isToday) {
+      setPractice({ day: init.day, tracks: init.tracks, riders: init.riders, recent: init.recent });
+    } else if (init.me.run) {
+      setResult(fromRun(init.me.run, mm.w, mm.h));
+      setPhase('result');
+    }
+    const g = gates(mm);
+    setCursor(nearestGate(mm, Math.floor(mm.w / 2)) ?? g[0] ?? 0);
+    if (init.isToday && !init.me.run && !init.me.stats.onboarded && !lsGet('ft:onb')) {
+      setOnboarding(true);
+      hintOnce('gate');
+    }
+  }, [init, day.m, hintOnce]);
+
+  useEffect(() => {
+    if (m && cursor === null) setCursor(nearestGate(m, Math.floor(m.w / 2)));
+  }, [m, cursor]);
+
+  // keep the stage in sync
+  useEffect(() => {
+    const s = stage.current;
+    if (!s) return;
+    s.line = phase === 'result' && result ? result.line : cols;
+    s.planning = phase === 'plan' && sheet === null;
+    s.cursorCol = cursor;
+    s.ghost = phase === 'result' && ghost && result ? result.bestLine : null;
+    s.highlight = highlight?.cols ?? null;
+    s.demo = onboarding && cols.length === 0 && phase === 'plan';
+  });
+
+  // day rollover while open
+  useEffect(() => {
+    if (!init?.isToday || isPractice) return;
+    const id = setInterval(() => {
+      if (Date.now() < init.nextDayAt + 20_000) return;
+      void day.reload().then((r) => { if (r && !r.isToday && r.todayPostId) setRollover(r.todayPostId); });
+    }, 20_000);
+    return () => clearInterval(id);
+  }, [init, isPractice, day]);
+  useEffect(() => { if (day.newDay) setRollover(day.newDay.postId); }, [day.newDay]);
+
+  const proj = useMemo(() => (m ? scoreLine(m, cols, tiers) : null), [m, cols, tiers]);
+  const rs = stateOf(cols);
+
+  // ── planning input
+  const added = useCallback((prev: number[], next: number[]) => {
+    if (!m) return;
+    const sc = scoreLine(m, next, tiers);
+    for (let r = prev.length; r < next.length; r++) {
+      const cell = sc.cells[r];
+      if (!cell || cell.jump) continue;
+      const prevCell = sc.cells[r - 1];
+      const pts = Math.round(cell.units / 100);
+      stage.current?.addFloat(r, cell.col, prevCell?.jump ? `+${pts} AIR` : `+${pts}`, prevCell?.jump ? '#FFB547' : TIER_COLORS[cell.tier] === '#F5F8FC' ? '#FFFFFF' : TIER_COLORS[cell.tier]);
+      if (cell.tier > 0) hintOnce('tracked');
+      if (cell.chain >= 1) {
+        hintOnce('carve');
+        audio.swish(next[r]! - next[r - 1]!, 0.6);
+      }
+    }
+    if (next.length < m.h && nearCliff(m, next)) hintOnce('cliff');
+    if (onboarding && next.length > 0) setHint((h) => (h === HINTS.gate ? null : h));
+  }, [m, tiers, hintOnce, onboarding]);
+
+  const step = useCallback((dc: number): boolean => {
+    if (!m) return false;
+    const cur = colsRef.current;
+    if (cur.length === 0) {
+      const c = cursor ?? nearestGate(m, Math.floor(m.w / 2));
+      if (c === null) return false;
+      setCols([c]);
+      added([], [c]);
+      return true;
+    }
+    if (cur.length >= m.h) return false;
+    const res = tryStep(m, cur, dc);
+    if (res.fail) {
+      stage.current?.flashCell(cur.length, cur[cur.length - 1]! + dc);
+      if (performance.now() - lastFlash.current > 250) {
+        lastFlash.current = performance.now();
+        haptic(10);
+        audio.tick();
+      }
+      return false;
+    }
+    setCols(res.cols);
+    added(cur, res.cols);
+    return true;
+  }, [m, cursor, setCols, added]);
+
+  const undo = useCallback(() => {
+    if (!m) return;
+    const cur = colsRef.current;
+    setCols(cur.length <= 1 ? [] : popStep(m, cur));
+  }, [m, setCols]);
+
+  const dragging = useRef(false);
+  const cellFromEvent = (e: PointerEvent) => {
+    const s = stage.current;
+    if (!s) return null;
+    const rect = s.canvas.getBoundingClientRect();
+    return { p: s.cellAt(e.clientX - rect.left, e.clientY - rect.top), x: e.clientX - rect.left, y: e.clientY - rect.top };
+  };
+
+  const extendTo = useCallback((p: { c: number; r: number }) => {
+    if (!m) return;
+    let cur = colsRef.current;
+    if (!cur.length) return;
+    const tr = Math.floor(p.r);
+    const prev = cur;
+    while (cur.length - 1 < tr && cur.length < m.h) {
+      const last = cur[cur.length - 1]!;
+      const want = Math.max(-1, Math.min(1, Math.round(p.c) - last));
+      const res = tryStep(m, cur, want);
+      if (res.fail) {
+        if (performance.now() - lastFlash.current > 250) {
+          lastFlash.current = performance.now();
+          stage.current?.flashCell(cur.length, last + want);
+          haptic(10);
+          audio.tick();
+        }
+        break;
+      }
+      cur = res.cols;
+    }
+    while (cur.length > 1 && tr >= 0 && tr < cur.length - 1) cur = popStep(m, cur);
+    if (cur !== prev) {
+      setCols(cur);
+      if (cur.length > prev.length) added(prev, cur);
+    }
+  }, [m, setCols, added]);
+
+  const onPointerDown = (e: PointerEvent) => {
+    if (phase !== 'plan' || !m || sheet) return;
+    const hit = cellFromEvent(e);
+    if (!hit?.p) return;
+    const { p } = hit;
+    const sign = stage.current?.sign;
+    if (sign && hit.x >= sign.x && hit.x <= sign.x + sign.w && hit.y >= sign.y && hit.y <= sign.y + sign.h) {
+      say(sign.text === 'Unclaimed' ? 'Unclaimed. Today’s best line names tomorrow’s cliff.' : `${sign.text}: named for yesterday’s Line of the Day.`);
+      return;
+    }
+    const cur = colsRef.current;
+    const r = Math.floor(p.r), c = Math.round(p.c);
+    if (p.r < 1.1 && p.r > -1.6) {
+      const g = nearestGate(m, Math.max(0, Math.min(m.w - 1, c)));
+      if (g !== null && Math.abs(g - p.c) < 0.9 && (cur.length === 0 || cur[0] !== g || cur.length === 1)) {
+        setCols([g]);
+        setCursor(g);
+        added([], [g]);
+        dragging.current = true;
+        (e.target as Element).setPointerCapture?.(e.pointerId);
+        return;
+      }
+    }
+    if (cur.length && r >= 0 && r < cur.length && Math.abs(c - cur[r]!) <= 1) {
+      let next = cur.slice(0, r + 1);
+      while (next.length > 1 && m.kind[(next.length - 1) * m.w + next[next.length - 1]!] === 4) next = next.slice(0, -1);
+      setCols(next);
+      dragging.current = true;
+      (e.target as Element).setPointerCapture?.(e.pointerId);
+      extendTo(p);
+      return;
+    }
+    if (cur.length && r >= cur.length - 1 && r <= cur.length + 1) {
+      dragging.current = true;
+      (e.target as Element).setPointerCapture?.(e.pointerId);
+      extendTo(p);
+    }
+  };
+  const onPointerMove = (e: PointerEvent) => {
+    if (!dragging.current) return;
+    const hit = cellFromEvent(e);
+    if (hit?.p) extendTo(hit.p);
+  };
+  const onPointerUp = () => { dragging.current = false; };
+
+  // ── drop in
+  const drop = useCallback(async () => {
+    if (!m || !meta || colsRef.current.length !== m.h || phase !== 'plan') return;
+    if (!isPractice && init && !init.me.loggedIn) { showLoginPrompt(); return; }
+    const line = colsRef.current;
+    const mine = scoreLine(m, line, tiers);
+    const bestCols = solve(m, f100For(tiers)).best?.cols ?? line;
+    const best = Math.max(mine.score, scoreLine(m, bestCols, tiers).score);
+    const localIQ = lineIQ(mine.score, best);
+    setPhase('ride');
+    setRideErr(null);
+    setRideScore(0);
+    setHint(null);
+    setHighlight(null);
+    audio.startWind();
+    // the server call runs under the ride; the cinematic covers latency
+    const server: Promise<{ ok: RunResult } | { err: RunError }> | null = isPractice
+      ? null
+      : api.run(line).then((ok) => ({ ok })).catch((e: unknown) => ({ err: runError(e) ?? { error: 'busy', message: 'Radio static. Your line is kept here. Try again.' } }));
+    let avatar: HTMLImageElement | null = null;
+    if (init?.me.snoovatar) {
+      avatar = new Image();
+      avatar.src = init.me.snoovatar;
+    }
+    await stage.current?.startRide(line, {
+      cells: mine.cells,
+      avatar,
+      initials: initials(init?.me.username),
+      celebrate: localIQ >= 90,
+      onEvent: (ev) => {
+        if (ev.kind === 'cell') setRideScore((s) => s + Math.round(ev.cell.units / 100));
+        else if (ev.kind === 'carve') audio.swish(ev.chain % 2 ? 1 : -1, 1);
+        else if (ev.kind === 'land') { audio.thump(); haptic(25); }
+        else if (ev.kind === 'finish' && localIQ >= 75) audio.chime();
+      },
+    });
+    audio.stopWind();
+    stage.current?.endRide();
+    lsSet('ft:onb', '1');
+    setOnboarding(false);
+    if (!server) {
+      setResult({
+        practice: true, line, bestLine: bestCols, iq: localIQ, score: mine.score, freshPct: mine.freshPct, firstTracks: mine.firstTracks,
+        ridersBefore: practice?.riders ?? 0, rank: 0, riders: practice?.riders ?? 0, streak: 0,
+      });
+      setPhase('result');
+      return;
+    }
+    const res = await server;
+    if ('ok' in res) {
+      void api.onboarded().catch(() => undefined);
+      setResult(fromRun(res.ok, m.w, m.h));
+      day.patch((i) => ({ ...i, me: { ...i.me, run: res.ok, stats: { ...i.me.stats, streak: res.ok.streak, onboarded: true } } }));
+      setPhase('result');
+    } else if (res.err.error === 'exists' && res.err.run) {
+      setResult(fromRun(res.err.run, m.w, m.h));
+      setPhase('result');
+      say('You already rode today. Here’s your line.');
+    } else {
+      setRideErr(res.err);
+    }
+  }, [m, meta, phase, isPractice, init, tiers, practice, day, say]);
+
+  const backToPlan = useCallback(() => {
+    stage.current?.endRide();
+    setRideErr(null);
+    setPhase('plan');
+  }, []);
+
+  // ── keyboard play
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (sheet) return;
+      if (phase === 'ride' && (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape')) { stage.current?.skipRide(); e.preventDefault(); return; }
+      if (phase !== 'plan' || !m) return;
+      const cur = colsRef.current;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        const dir = e.key === 'ArrowLeft' ? -1 : 1;
+        if (cur.length === 0) {
+          const g = gates(m);
+          const i = g.indexOf(cursor ?? -1);
+          setCursor(g[Math.max(0, Math.min(g.length - 1, (i < 0 ? 0 : i) + dir))] ?? cursor);
+        } else step(dir);
+      } else if (e.key === 'ArrowDown') { e.preventDefault(); step(0); }
+      else if (e.key === 'Backspace') { e.preventDefault(); undo(); }
+      else if (e.key === 'Enter' && cur.length === m.h) { e.preventDefault(); void drop(); }
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, [phase, m, sheet, cursor, step, undo, drop]);
+
+  // ── result actions
+  const share = async () => {
+    if (!result || result.practice || busy) return;
+    setBusy(true);
+    try {
+      const r = await api.share();
+      if (r.mode) {
+        setResult({ ...result, shared: r.mode });
+        say(r.already ? 'Already in the comments.' : r.mode === 'user' ? 'Posted to comments.' : 'Posted to comments by the patrol, with your name on it.');
+      } else say('Couldn’t post right now. Try again in a moment.');
+    } catch {
+      say('Couldn’t post right now. Try again in a moment.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const subscribe = async () => {
+    try {
+      const r = await api.subscribe();
+      setSubscribed(true);
+      if (r.ok) say('You’re on the patrol. See you on tomorrow’s snow.');
+    } catch {
+      setSubscribed(true);
+    }
+  };
+  const pickRider = (row: LbRow) => {
+    if (!m || !row.line) return;
+    const c = decodeLine(row.line, m.w, m.h);
+    if (c) setHighlight({ u: row.u, cols: c });
+    setSheet(null);
+  };
+  const pickArchive = async (d: ArchiveDay) => {
+    setSheet(null);
+    try {
+      const data = await api.day(d.dayId);
+      setPractice({ day: data.day, tracks: data.tracks, riders: data.riders, recent: data.recent });
+      setCols([]);
+      setResult(null);
+      setGhost(false);
+      setHighlight(null);
+      stage.current?.endRide();
+      setPhase('plan');
+      const mm = mountainFor(data.day.dayId, data.day.attempt);
+      setCursor(nearestGate(mm, Math.floor(mm.w / 2)));
+    } catch {
+      say('That trail map is missing. Try another day.');
+    }
+  };
+  const leavePractice = () => {
+    setPractice(null);
+    setCols([]);
+    stage.current?.endRide();
+    if (init?.me.run && day.m) {
+      setResult(fromRun(init.me.run, day.m.w, day.m.h));
+      setPhase('result');
+    } else {
+      setResult(null);
+      setPhase('plan');
+    }
+  };
+
+  const toggleMute = () => {
+    const next = !muted;
+    audio.setMuted(next);
+    setMuted(next);
+    if (!next) audio.tick();
+  };
+
+  // ── layout
+  const [bottomRef, bottomH] = useHeight();
+  const sideW = wide ? 312 : 0;
+  const dockLeft = wide && phase === 'result';
+  const insets = dockLeft ? { top: 66, bottom: 12, left: 476, right: sideW } : { top: 66, bottom: bottomH + 6, right: sideW };
+  const condition = meta?.condition ?? m?.condition ?? 'bluebird';
+  const name = meta?.name ?? m?.name ?? '';
+  const dayNumber = meta?.dayNumber ?? pd?.dayNumber ?? 0;
+  const complete = Boolean(m && cols.length === m.h);
+  const tickerOn = !isPractice && day.ticker && (init?.riders ?? 0) >= 3 && Date.now() - day.ticker.ts < 6000;
+
+  return (
+    <main className="game" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
+      <MountainCanvas
+        m={m}
+        signName={meta?.signName ?? pd?.signName ?? ''}
+        tiers={tiers}
+        grooves={grooves}
+        insets={insets}
+        label={`${name} mountain. ${cols.length} of ${m?.h ?? 0} rows planned.`}
+        onStage={(s) => {
+          stage.current = s;
+          animate.current = s ? (c, key, done) => s.addIncoming(c, key, done) : null;
+        }}
+      />
+
+      <header className="hud-top" onPointerDown={(e) => e.stopPropagation()}>
+        <div className="hud-title">
+          <h1 className="display">{name || ' '}</h1>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <span className="chip num">#{dayNumber} · {CONDITION_LABEL[condition]}</span>
+            {isPractice ? <span className="chip" style={{ background: 'var(--lodge)', color: 'var(--night)' }}>Practice · not ranked</span> : null}
+            {!isPractice && init?.nextStormAt ? <span className="chip num">Refill in {countdown(init.nextStormAt - Date.now())}</span> : null}
+          </div>
+        </div>
+        <div className="hud-actions">
+          <button className="icon-btn" onClick={toggleMute} aria-label={muted ? 'Turn sound on' : 'Mute'} aria-pressed={!muted}><Icon name={muted ? 'mute' : 'sound'} /></button>
+          {!wide ? <button className="icon-btn" onClick={() => setSheet('lb')} aria-label="Leaderboard"><Icon name="trophy" /></button> : null}
+          <button className="icon-btn" onClick={() => setSheet('help')} aria-label="How to ride"><Icon name="help" /></button>
+        </div>
+      </header>
+
+      {highlight && phase !== 'ride' ? (
+        <button className="chip" style={{ position: 'absolute', top: 84, left: 10, zIndex: 3, border: 0, cursor: 'pointer', height: 36 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setHighlight(null)}>
+          u/{highlight.u}’s line <Icon name="close" />
+        </button>
+      ) : null}
+
+      {phase === 'plan' && m ? (
+        <section ref={bottomRef} className="hud-bottom panel" onPointerDown={(e) => e.stopPropagation()} style={{ right: sideW }}>
+          {toast ? <div className="toast" role="status">{toast}</div> : null}
+          <div className="hud-stats">
+            <div className="stat"><span className="label">Projected</span><span className="stat-v num">{fmt(proj?.score ?? 0)}</span></div>
+            <div className="stat"><span className="label">Fresh</span><span className="stat-v small num">{cols.length ? `${proj?.freshPct ?? 0}%` : '—'}</span></div>
+            <div className="stat"><span className="label">Carve ×{(1 + rs.chain * 0.5).toFixed(1)}</span>
+              <span className="pips" aria-label={`Carve combo ${rs.chain} of 5`}>{[1, 2, 3, 4, 5].map((i) => <span key={i} className={`pip${rs.chain >= i ? ' hot' : ''}`} />)}</span>
+            </div>
+            <div className="stat"><span className="label">Speed</span>
+              <span className="pips" aria-label={`Speed ${Math.min(2, rs.speed)} of 2`}>{[1, 2].map((i) => <span key={i} className={`pip${Math.min(2, rs.speed) >= i && cols.length > 1 ? (rs.speed >= 2 ? ' gold' : ' on') : ''}`} />)}</span>
+            </div>
+          </div>
+          <div className="hud-controls">
+            <div className="dirs" role="group" aria-label="Step controls">
+              <button className="btn btn-quiet dir" onClick={() => step(-1)} aria-label="Step down-left" disabled={complete}>↙</button>
+              <button className="btn btn-quiet dir" onClick={() => step(0)} aria-label="Step straight down" disabled={complete}>↓</button>
+              <button className="btn btn-quiet dir" onClick={() => step(1)} aria-label="Step down-right" disabled={complete}>↘</button>
+            </div>
+            <button className="btn btn-quiet dir" onClick={undo} aria-label="Undo" disabled={!cols.length}><Icon name="undo" /></button>
+            <button className="btn btn-quiet" onClick={() => setCols([])} disabled={!cols.length}>Clear</button>
+            <button className="btn btn-primary grow" onClick={() => void drop()} disabled={!complete}>
+              {!isPractice && init && !init.me.loggedIn ? 'Log in' : complete ? 'Drop in' : `${cols.length}/${m.h}`}
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      {phase === 'ride' && !rideErr ? (
+        <div className="ride-hud">
+          <span className="ride-score num" aria-live="off">{fmt(rideScore)}</span>
+          <button className="btn btn-quiet ride-skip" onPointerDown={(e) => e.stopPropagation()} onClick={() => stage.current?.skipRide()}>Skip</button>
+        </div>
+      ) : null}
+      {phase === 'ride' && rideErr ? (
+        <section className="ride-msg panel" role="alert" onPointerDown={(e) => e.stopPropagation()}>
+          <p className="display" style={{ fontSize: 26 }}>{rideErr.error === 'closed' ? 'Mountain closed' : rideErr.error === 'login' ? 'Log in to ride' : 'Hold up'}</p>
+          <p style={{ color: 'var(--muted)' }}>{rideErr.message}</p>
+          <div className="result-actions">
+            {rideErr.error === 'busy' ? <button className="btn btn-primary" onClick={() => { backToPlan(); setTimeout(() => void drop(), 0); }}>Try again</button> : null}
+            {rideErr.error === 'login' ? <button className="btn btn-primary" onClick={() => showLoginPrompt()}>Log in</button> : null}
+            <button className="btn btn-quiet" onClick={backToPlan}>Back to the line</button>
+          </div>
+        </section>
+      ) : null}
+
+      {phase === 'result' && result ? (
+        <section ref={bottomRef} className="result panel" style={{ right: sideW }} onPointerDown={(e) => e.stopPropagation()} aria-live="polite">
+          {toast ? <div className="toast" role="status">{toast}</div> : null}
+          <div className="result-hero">
+            <div className="result-iq">
+              <span className="label">{result.practice ? 'Practice · ' : ''}{iqLabel(result.iq)}</span>
+              <span className={`big num${result.iq >= 100 ? ' perfect' : ''}`} aria-label={`Line IQ ${result.iq}`}>
+                <CountUp value={result.iq} reduced={reduced} />
+              </span>
+              <span className="label" style={{ color: 'var(--snow)' }}>Line IQ</span>
+            </div>
+            <div className="result-badges">
+              {!result.practice && result.ridersBefore === 0 ? <span className="result-badge">First chair</span> : null}
+              {result.firstTracks > 0 ? <span className="label" style={{ color: 'var(--stash)' }}>You were first on {result.firstTracks} cell{result.firstTracks === 1 ? '' : 's'}</span> : null}
+              {!result.practice ? (
+                <span className="result-streak"><StreakDots streak={result.streak} /> {result.streak}-day streak</span>
+              ) : null}
+            </div>
+          </div>
+          <div className="result-row">
+            <div className="stat"><span className="label">Score</span><span className="stat-v num">{fmt(result.score)}</span></div>
+            <div className="stat"><span className="label">Fresh</span><span className="stat-v num">{result.freshPct}%</span></div>
+            <div className="stat"><span className="label">First tracks</span><span className="stat-v num">{result.firstTracks}</span></div>
+            <div className="stat"><span className="label">{result.practice ? 'Riders' : 'Rank'}</span><span className="stat-v num">{result.practice ? fmt(result.riders) : `#${result.rank}`}<span className="label" style={{ marginLeft: 4 }}>{result.practice ? '' : `of ${fmt(result.riders)}`}</span></span></div>
+          </div>
+          <div className="switch-row">
+            <p>{ghost ? 'This was open when you dropped in.' : 'The best line still open when you dropped in.'}</p>
+            <button className="switch" role="switch" aria-checked={ghost} aria-label="Show the best line" onClick={() => setGhost((g) => !g)} />
+          </div>
+          {result.practice ? (
+            <div className="result-actions">
+              <button className="btn btn-primary" onClick={() => { setResult(null); setCols([]); setGhost(false); stage.current?.endRide(); setPhase('plan'); }}>Ride it again</button>
+              <button className="btn btn-quiet" onClick={() => setSheet('archive')}>Other days</button>
+              {init?.isToday ? <button className="btn btn-quiet" onClick={leavePractice}>Today</button> : init?.todayPostId ? <button className="btn btn-quiet" onClick={() => navigateTo(postUrl(init.todayPostId!))}>Today</button> : null}
+            </div>
+          ) : (
+            <>
+              <button className="btn btn-primary" onClick={() => void share()} disabled={Boolean(result.shared) || busy}>
+                {result.shared ? 'Shared to comments' : 'Share to comments'}
+              </button>
+              <div className="result-actions">
+                {!subscribed ? <button className="btn btn-quiet" onClick={() => void subscribe()}>Join the patrol</button> : null}
+                <button className="btn btn-quiet" onClick={() => setSheet('lb')}>Leaderboard</button>
+                <button className="btn btn-quiet" onClick={() => setSheet('archive')}>Practice</button>
+              </div>
+            </>
+          )}
+          <p className="result-foot label num">New snow in {countdown((init?.nextDayAt ?? Date.now()) - Date.now())}</p>
+        </section>
+      ) : null}
+
+      {wide ? (
+        <aside className="side panel" onPointerDown={(e) => e.stopPropagation()}>
+          <h2 className="display">Today on the hill</h2>
+          <p className="num" style={{ margin: 0, color: 'var(--muted)' }}>
+            {init ? (init.riders === 0 ? 'Untouched. Be the first track on Reddit today.' : `${fmt(init.riders)} riders · ${m ? freshPct(m, init.tracks) : 0}% still fresh`) : 'Reading the snow…'}
+          </p>
+          <ul className="side-feed" aria-label="Latest riders">
+            {(init?.recent ?? []).slice(-5).reverse().map((r) => <li key={`${r.u}${r.ts}`}>u/{r.u} dropped in · <span className="num">{r.iq} IQ</span></li>)}
+          </ul>
+          <button className="btn btn-quiet" onClick={() => setSheet('lb')}>Leaderboard</button>
+          <button className="btn btn-ghost" onClick={() => setSheet('archive')}>Past mountains</button>
+          <span className="label" style={{ marginTop: 'auto' }}>Keys: ← ↓ → to ride · Backspace undo · Enter drop</span>
+        </aside>
+      ) : null}
+
+      {hint ? <div className="hint" role="status" style={{ bottom: bottomH + 16 }}>{hint}</div> : null}
+      {tickerOn && day.ticker && !hint && phase === 'plan' ? (
+        <div className="ticker num" style={{ bottom: bottomH + 14 }}>u/{day.ticker.u} dropped in · {day.ticker.iq} IQ</div>
+      ) : null}
+      {rollover ? (
+        <div className="banner" role="status" onPointerDown={(e) => e.stopPropagation()}>
+          Fresh snow just fell. Today’s mountain is live.
+          <button className="btn" onClick={() => navigateTo(postUrl(rollover))}>Go</button>
+        </div>
+      ) : null}
+      {phase === 'plan' && day.error && !init ? (
+        <div className="banner" role="alert" onPointerDown={(e) => e.stopPropagation()}>
+          {day.error}
+          <button className="btn" onClick={() => void day.reload()}>Retry</button>
+        </div>
+      ) : null}
+
+      {sheet === 'lb' ? <LeaderboardSheet onClose={() => setSheet(null)} onPick={pickRider} rode={Boolean(init?.me.run)} isToday={Boolean(init?.isToday)} /> : null}
+      {sheet === 'archive' ? <ArchiveSheet onClose={() => setSheet(null)} onPick={(d) => void pickArchive(d)} today={todayId()} /> : null}
+      {sheet === 'help' ? <HelpSheet onClose={() => setSheet(null)} /> : null}
+      <span className="sr-only" aria-live="polite">{phase === 'plan' && proj ? `Projected ${proj.score} points, ${cols.length} of ${m?.h ?? 0} rows.` : ''}</span>
+    </main>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <Game />
+  </StrictMode>,
+);
+

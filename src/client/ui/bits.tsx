@@ -1,0 +1,70 @@
+import type { ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { initials } from '../lib/game.ts';
+
+/** FIRST TRACKS with two ski grooves carving under the letters. */
+export function Wordmark({ size = 22, tone = 'light' }: { size?: number; tone?: 'light' | 'dark' }) {
+  const fill = tone === 'light' ? '#F5F8FC' : '#0E1A2B';
+  const w = size * 6.4;
+  return (
+    <svg width={w} height={size * 1.44} viewBox="0 0 160 36" role="img" aria-label="First Tracks">
+      <text x="0" y="24" fill={fill} style={{ font: '900 28px "Big Shoulders Display", Impact, sans-serif', letterSpacing: '0.5px' }}>
+        FIRST TRACKS
+      </text>
+      <path d="M2 30 C 40 27, 70 34, 104 30 S 148 28, 158 27" stroke="#FF5A1F" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+      <path d="M2 33.5 C 40 30.5, 70 37.5, 104 33.5 S 148 31.5, 158 30.5" stroke="#FF5A1F" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function Avatar({ name, src, size = 32 }: { name: string; src?: string | undefined; size?: number }) {
+  const [ok, setOk] = useState(Boolean(src));
+  return (
+    <span className="avatar" style={{ width: size, height: size }} aria-hidden="true">
+      {src && ok ? <img src={src} alt="" onError={() => setOk(false)} /> : initials(name)}
+    </span>
+  );
+}
+
+/** Counts up from 0 over `ms` (instant with reduced motion). */
+export function CountUp({ value, ms = 700, reduced }: { value: number; ms?: number; reduced: boolean }) {
+  const [v, setV] = useState(reduced ? value : 0);
+  const raf = useRef(0);
+  useEffect(() => {
+    if (reduced) { setV(value); return; }
+    const t0 = performance.now();
+    const step = () => {
+      const p = Math.min(1, (performance.now() - t0) / ms);
+      setV(Math.round(value * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf.current = requestAnimationFrame(step);
+    };
+    raf.current = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf.current);
+  }, [value, ms, reduced]);
+  return <>{v.toLocaleString('en-US')}</>;
+}
+
+const paths: Record<string, ReactNode> = {
+  sound: <path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z" fill="currentColor" />,
+  mute: <path d="M4 9v6h4l5 4V5L8 9H4zm12.6 3 2.7-2.7-1.3-1.3-2.7 2.7-2.7-2.7-1.3 1.3 2.7 2.7-2.7 2.7 1.3 1.3 2.7-2.7 2.7 2.7 1.3-1.3z" fill="currentColor" />,
+  help: <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 16h-2v-2h2v2zm2.1-7.7-.9.9c-.7.7-1.2 1.3-1.2 2.8h-2v-.5c0-1.1.5-2.1 1.2-2.8l1.2-1.3c.4-.4.6-.9.6-1.4a2 2 0 0 0-4 0H8a4 4 0 1 1 8 0c0 .9-.4 1.7-.9 2.3z" fill="currentColor" />,
+  close: <path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z" fill="currentColor" />,
+  undo: <path d="M12.5 8c-2.6 0-5 1-6.9 2.6L2 7v9h9l-3.6-3.6A8 8 0 0 1 20.2 16l2.4-.8A10.5 10.5 0 0 0 12.5 8z" fill="currentColor" />,
+  trophy: <path d="M18 2H6v2H2v3a4 4 0 0 0 4 4h.3A6 6 0 0 0 11 14.9V18H7v2h10v-2h-4v-3.1a6 6 0 0 0 4.7-3.9h.3a4 4 0 0 0 4-4V4h-4V2zM4 7V6h2v3a2 2 0 0 1-2-2zm16 0a2 2 0 0 1-2 2V6h2v1z" fill="currentColor" />,
+};
+
+export function Icon({ name }: { name: keyof typeof paths | string }) {
+  return <svg viewBox="0 0 24 24" aria-hidden="true">{paths[name]}</svg>;
+}
+
+/** Snowflake chain for the week's streak (7 dots, filled = ridden). */
+export function StreakDots({ streak }: { streak: number }) {
+  const filled = Math.min(7, streak);
+  return (
+    <span style={{ display: 'inline-flex', gap: 4 }} aria-label={`${streak}-day streak`}>
+      {Array.from({ length: 7 }, (_, i) => (
+        <span key={i} style={{ width: 8, height: 8, borderRadius: 2, transform: 'rotate(45deg)', background: i < filled ? '#BFE3FF' : '#2C4468' }} />
+      ))}
+    </span>
+  );
+}

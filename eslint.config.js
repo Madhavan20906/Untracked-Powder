@@ -49,10 +49,13 @@ export default defineConfig([
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      'react-refresh/only-export-components': [
-        'warn',
-        { allowConstantExport: true },
-      ],
+      // entry files mount themselves; nothing to fast-refresh
+      'react-refresh/only-export-components': 'off',
+      // React Compiler advisories: countdowns read Date.now() on purpose (re-rendered by a ticker),
+      // and fetch-then-set effects are intentional. Kept visible as warnings.
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/purity': 'warn',
+      'react-hooks/use-memo': 'warn',
     },
   },
   {
@@ -61,6 +64,8 @@ export default defineConfig([
       '@typescript-eslint/no-floating-promises': 'error',
       '@typescript-eslint/no-unused-vars': ['off'],
       'no-unused-vars': ['off'],
+      // TypeScript already checks undefined names (typescript-eslint guidance)
+      'no-undef': 'off',
     },
     ignores: [
       '**/node_modules/**',

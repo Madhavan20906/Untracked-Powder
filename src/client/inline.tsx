@@ -1,0 +1,146 @@
+import './styles/fonts.ts';
+import './styles/tokens.css';
+import './styles/app.css';
+import { StrictMode, useEffect, useRef, useState } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { navigateTo, requestExpandedMode, showLoginPrompt } from '@devvit/web/client';
+import { CONDITION_LABEL } from '../shared/daily.ts';
+import { decodeLine } from '../shared/encoding.ts';
+import { iqLabel } from '../shared/rules.ts';
+import { countdown, fmt, freshPct, postDay, postUrl } from './lib/game.ts';
+import { useDay } from './lib/useDay.ts';
+import type { Animate } from './lib/useDay.ts';
+import type { Stage } from './render/stage.ts';
+import { MountainCanvas } from './ui/MountainCanvas.tsx';
+import { Wordmark } from './ui/bits.tsx';
+
+function useNarrow(): boolean {
+  const [narrow, setNarrow] = useState(() => window.innerWidth < 560);
+  useEffect(() => {
+    const on = () => setNarrow(window.innerWidth < 560);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return narrow;
+}
+
+function Inline() {
+  const pd = postDay();
+  const stage = useRef<Stage | null>(null);
+  const animate = useRef<Animate | null>(null);
+  const day = useDay(pd, animate);
+  const narrow = useNarrow();
+  const [, tick] = useState(0);
+  const { init, m } = day;
+
+  useEffect(() => {
+    const id = setInterval(() => tick((n) => n + 1), 30_000);
+    return () => clearInterval(id);
+  }, []);
+
+  // your line, if you've ridden
+  useEffect(() => {
+    const s = stage.current;
+    if (!s || !m) return;
+    s.line = init?.me.run ? decodeLine(init.me.run.line, m.w, m.h) ?? [] : [];
+  }, [init?.me.run, m]);
+
+  const panelH = narrow ? 196 : 0;
+  const insets = narrow ? { top: 44, bottom: panelH + 4 } : { top: 52, bottom: 8, right: 300 };
+  const meta = init?.day;
+  const name = meta?.name ?? m?.name ?? '';
+  const dayNumber = meta?.dayNumber ?? pd?.dayNumber ?? 0;
+  const condition = meta?.condition ?? m?.condition ?? 'bluebird';
+  const riders = init?.riders ?? 0;
+  const fresh = init && m ? freshPct(m, init.tracks) : 100;
+  const run = init?.me.run;
+  const closed = init ? !init.isToday : false;
+
+  const drop = (e: MouseEvent) => {
+    if (init && !init.me.loggedIn) { showLoginPrompt(); return; }
+    requestExpandedMode(e.nativeEvent, 'game');
+  };
+
+  const stats = (
+    <p className="inline-stats num">
+      {riders === 0 ? (
+        <span>Untouched. Be the first track on Reddit today.</span>
+      ) : (
+        <>
+          <span>{fmt(riders)} rider{riders === 1 ? '' : 's'}</span>
+          <span aria-hidden="true">·</span>
+          <span>{fresh}% still fresh</span>
+        </>
+      )}
+      {init?.me.stats.streak ? (
+        <>
+          <span aria-hidden="true">·</span>
+          <span>streak {init.me.stats.streak}</span>
+        </>
+      ) : null}
+    </p>
+  );
+
+  let cta: ReactNode;
+  if (closed) {
+    cta = (
+      <div className="inline-ctas">
+        {init?.todayPostId ? (
+          <button className="btn btn-primary" onClick={() => navigateTo(postUrl(init.todayPostId!))}>Ride today’s mountain</button>
+        ) : null}
+        <button className="btn btn-quiet" onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}>Practice this one</button>
+      </div>
+    );
+  } else if (run) {
+    cta = (
+      <button className="btn btn-primary inline-drop" onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}>
+        See your line <span className="iq-badge num">{run.iq} IQ</span>
+      </button>
+    );
+  } else {
+    cta = (
+      <button className="btn btn-primary inline-drop" onClick={drop} disabled={!m}>
+        {init && !init.me.loggedIn ? 'Log in to ride' : 'Drop in'}
+      </button>
+    );
+  }
+
+  return (
+    <main className={`inline ${narrow ? 'is-narrow' : 'is-wide'}`}>
+      <MountainCanvas
+        m={m}
+        signName={meta?.signName ?? pd?.signName ?? ''}
+        tiers={day.tiers}
+        grooves={day.grooves}
+        insets={insets}
+        label={`${name}: today's mountain with ${riders} riders' tracks`}
+        onStage={(s) => {
+          stage.current = s;
+          animate.current = s ? (cols, key, done) => s.addIncoming(cols, key, done) : null;
+        }}
+      />
+      <header className="inline-top">
+        <Wordmark size={narrow ? 20 : 24} />
+        <span className="chip num">#{dayNumber} · {CONDITION_LABEL[condition]}</span>
+      </header>
+      <section className="inline-panel panel" style={narrow ? { height: panelH } : undefined}>
+        {closed ? <p className="closed-banner label">This mountain is closed</p> : null}
+        <h1 className="display inline-name">{name || ' '}</h1>
+        <p className="inline-report">
+          {m ? `Fresh overnight: ${m.snowfallCm} cm. ${m.report}` : ' '}
+        </p>
+        {stats}
+        {cta}
+        {run && !closed ? <p className="inline-foot label">{iqLabel(run.iq)} · rank #{run.rank} · new snow in {countdown((init?.nextDayAt ?? 0) - Date.now())}</p> : null}
+        {day.error ? <p className="inline-foot label">{day.error}</p> : null}
+      </section>
+    </main>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <Inline />
+  </StrictMode>,
+);
