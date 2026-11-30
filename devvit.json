@@ -5,11 +5,13 @@
     "dir": "dist/client",
     "entrypoints": {
       "default": {
-        "inline": true,
-        "entry": "splash.html"
+        "entry": "inline.html",
+        "height": "tall",
+        "styles": { "backgroundColor": "#0E1A2BFF", "backgroundColorDark": "#0E1A2BFF" }
       },
       "game": {
-        "entry": "game.html"
+        "entry": "game.html",
+        "styles": { "backgroundColor": "#0E1A2BFF", "backgroundColorDark": "#0E1A2BFF" }
       }
     }
   },
@@ -17,29 +19,56 @@
     "dir": "dist/server",
     "entry": "index.cjs"
   },
+  "permissions": {
+    "redis": true,
+    "realtime": true,
+    "reddit": {
+      "enable": true,
+      "scope": "user",
+      "asUser": ["SUBMIT_COMMENT", "SUBSCRIBE_TO_SUBREDDIT"]
+    }
+  },
+  "triggers": {
+    "onAppInstall": "/internal/triggers/install",
+    "onAppUpgrade": "/internal/triggers/install"
+  },
+  "scheduler": {
+    "tasks": {
+      "new-day": { "endpoint": "/internal/scheduler/new-day", "cron": "0 0 * * *" },
+      "storm-tick": { "endpoint": "/internal/scheduler/storm-tick", "cron": "0 * * * *" }
+    }
+  },
   "menu": {
     "items": [
       {
-        "label": "Create a new post",
-        "description": "first-tracks",
+        "label": "First Tracks: post today's mountain",
+        "description": "Creates today's mountain if it doesn't exist yet (safe to repeat)",
         "location": "subreddit",
         "forUserType": "moderator",
-        "endpoint": "/internal/menu/post-create"
+        "endpoint": "/internal/menu/post-today"
       },
       {
-        "label": "Example form",
-        "description": "Show a simple form",
-        "location": "subreddit",
+        "label": "First Tracks: reset my run (playtest)",
+        "description": "Dev only: removes your run on this post",
+        "location": "post",
+        "postFilter": "currentApp",
         "forUserType": "moderator",
-        "endpoint": "/internal/menu/example-form"
+        "endpoint": "/internal/menu/dev-reset"
       }
     ]
   },
-  "forms": {
-    "exampleForm": "/internal/form/example-submit"
+  "settings": {
+    "subreddit": {
+      "streakFlair": {
+        "type": "boolean",
+        "label": "Award streak flair",
+        "helpText": "Show each rider's First Tracks streak as user flair",
+        "defaultValue": true
+      }
+    }
   },
-  "triggers": {
-    "onAppInstall": "/internal/triggers/on-app-install"
+  "marketingAssets": {
+    "icon": "assets/icon.png"
   },
   "scripts": {
     "dev": "vite build --watch",

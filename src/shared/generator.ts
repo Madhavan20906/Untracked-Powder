@@ -22,7 +22,7 @@ export function buildMountain(dayId: string, attempt: number): Mountain {
   // 1. depth
   const shade = noise2(rng, w, h, 3.2);
   const cut = [...shade].sort((a, b) => a - b)[Math.floor(n * 0.6)] ?? 0.5;
-  const depth = shade.map((v) => (v < cut ? 1 : 2));
+  const depth: number[] = shade.map((v) => (v < cut ? 1 : 2));
   const kind: CellKind[] = new Array<CellKind>(n).fill(SNOW);
 
   // 2. tree groves: top q% of a clustered noise field

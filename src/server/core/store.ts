@@ -1,0 +1,99 @@
+import { redis } from '@devvit/web/server';
+import type { DayMeta, RecentLine, RunRecord, UserStats } from '../../shared/api.ts';
+import { EMPTY_STATS } from '../../shared/api.ts';
+import type { Condition } from '../../shared/types.ts';
+
+export const K = {
+  epoch: 'ft:epoch',
+  today: 'ft:today',
+  days: 'ft:days',
+  streaks: 'ft:streaks',
+  day: (d: string) => `ft:day:${d}`,
+  tracks: (d: string) => `ft:day:${d}:tracks`,
+  riders: (d: string) => `ft:day:${d}:riders`,
+  runs: (d: string) => `ft:day:${d}:runs`,
+  lb: (d: string) => `ft:day:${d}:lb`,
+  recent: (d: string) => `ft:day:${d}:recent`,
+  refill: (d: string) => `ft:day:${d}:refill`,
+  post: (p: string) => `ft:post:${p}`,
+  user: (u: string) => `ft:user:${u}`,
+  rate: (u: string, a: string) => `ft:rl:${u}:${a}`,
+};
+
+export const RECENT_KEEP = 300;
+
+export function parseMeta(raw: Record<string, string>): DayMeta | null {
+  if (!raw['postId'] || !raw['dayId']) return null;
+  return {
+    dayId: raw['dayId'],
+    attempt: Number(raw['attempt'] ?? 0),
+    dayNumber: Number(raw['dayNumber'] ?? 1),
+    signName: raw['signName'] ?? '',
+    name: raw['name'] ?? '',
+    condition: (raw['condition'] ?? 'bluebird') as Condition,
+    postId: raw['postId'],
+    createdAt: Number(raw['createdAt'] ?? 0),
+  };
+}
+
+export async function getMeta(dayId: string): Promise<DayMeta | null> {
+  return parseMeta(await redis.hGetAll(K.day(dayId)));
+}
+
+export async function getTracks(dayId: string, cells: number): Promise<number[]> {
+  const raw = await redis.hGetAll(K.tracks(dayId));
+  const out = new Array<number>(cells).fill(0);
+  for (const [k, v] of Object.entries(raw)) {
+    const i = Number(k);
+    if (i >= 0 && i < cells) out[i] = Math.max(0, Number(v) || 0);
+  }
+  return out;
+}
+
+export async function getRiders(dayId: string): Promise<number> {
+  return Number((await redis.get(K.riders(dayId))) ?? 0);
+}
+
+export async function getRun(dayId: string, userId: string): Promise<RunRecord | null> {
+  const raw = await redis.hGet(K.runs(dayId), userId);
+  return raw ? (JSON.parse(raw) as RunRecord) : null;
+}
+
+export async function getStats(userId: string): Promise<UserStats> {
+  const raw = await redis.hGetAll(K.user(userId));
+  return {
+    streak: Number(raw['streak'] ?? 0),
+    bestStreak: Number(raw['bestStreak'] ?? 0),
+    lastDayId: raw['lastDayId'] ?? '',
+    runs: Number(raw['runs'] ?? 0),
+    sumIQ: Number(raw['sumIQ'] ?? 0),
+    perfects: Number(raw['perfects'] ?? 0),
+    firstTracksTotal: Number(raw['firstTracksTotal'] ?? 0),
+    onboarded: raw['onboarded'] === '1',
+  } satisfies UserStats;
+}
+
+export const emptyStats = (): UserStats => ({ ...EMPTY_STATS });
+
+/** Recent members are "ts|iq|line|username" (username last: it's the only free-form part). */
+export const recentMember = (r: RecentLine): string => `${r.ts}|${r.iq}|${r.line}|${r.u}`;
+
+export function parseRecent(member: string): RecentLine | null {
+  const [ts, iq, line, ...u] = member.split('|');
+  if (!ts || !line) return null;
+  return { ts: Number(ts), iq: Number(iq), line, u: u.join('|') };
+}
+
+export async function getRecent(dayId: string, n: number): Promise<RecentLine[]> {
+  const rows = await redis.zRange(K.recent(dayId), 0, n - 1, { by: 'rank', reverse: true });
+  return rows.map((r) => parseRecent(r.member)).filter((r): r is RecentLine => r !== null).reverse();
+}
+
+/** lineIQ desc, then score desc, then earlier. */
+export const lbScore = (iq: number, score: number, ts: number): number => iq * 1e6 + score * 10 + (1 - ts / 1e13);
+
+/** Returns true if the action is allowed (at most once per `seconds`). */
+export async function rateOk(userId: string, action: string, seconds: number): Promise<boolean> {
+  const res = await redis.set(K.rate(userId, action), '1', { nx: true, expiration: new Date(Date.now() + seconds * 1000) });
+  return Boolean(res);
+}

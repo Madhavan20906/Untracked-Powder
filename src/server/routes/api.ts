@@ -1,93 +1,286 @@
 import { Hono } from 'hono';
-import { context, redis, reddit } from '@devvit/web/server';
+import type { Context as HonoContext } from 'hono';
+import { context, realtime, redis, reddit, settings } from '@devvit/web/server';
 import type {
-  DecrementResponse,
-  IncrementResponse,
-  InitResponse,
-} from '../../shared/api';
-
-type ErrorResponse = {
-  status: 'error';
-  message: string;
-};
+  ArchiveDay, DayData, DayMeta, InitResponse, LbRow, RealtimeMsg, RunError, RunRecord, RunResult, StreakRow, UserStats,
+} from '../../shared/api.ts';
+import { channelFor, shareCard } from '../../shared/api.ts';
+import { addDays, dayIdFor, nextDayAt } from '../../shared/daily.ts';
+import { encodeLine, parseCols } from '../../shared/encoding.ts';
+import { buildMountain } from '../../shared/generator.ts';
+import { f100For, isCompleteLine, lineIQ, scoreLine, tiersFor } from '../../shared/rules.ts';
+import { solve } from '../../shared/solver.ts';
+import { CLIFF } from '../../shared/types.ts';
+import { ensureDay } from '../core/days.ts';
+import {
+  emptyStats, getMeta, getRecent, getRiders, getRun, getStats, getTracks, K, lbScore, rateOk, RECENT_KEEP, recentMember,
+} from '../core/store.ts';
 
 export const api = new Hono();
 
+/** Which day this post shows. Falls back to postData, then today. */
+async function dayForRequest(): Promise<DayMeta | null> {
+  const { postId, postData } = context;
+  if (postId) {
+    const dayId = await redis.get(K.post(postId));
+    if (dayId) return getMeta(dayId);
+  }
+  const pd = postData?.['dayId'];
+  if (typeof pd === 'string') {
+    const m = await getMeta(pd);
+    if (m) return m;
+  }
+  return ensureDay(dayIdFor(Date.now()));
+}
+
+async function topRows(dayId: string, viewer: string | undefined, revealLines: boolean): Promise<LbRow[]> {
+  const ids = (await redis.zRange(K.lb(dayId), 0, 9, { by: 'rank', reverse: true })).map((r) => r.member);
+  if (!ids.length) return [];
+  const raws = await redis.hMGet(K.runs(dayId), ids);
+  return raws.flatMap((raw, i) => {
+    if (!raw) return [];
+    const r = JSON.parse(raw) as RunRecord;
+    const row: LbRow = { rank: i + 1, u: r.u, iq: r.iq, score: r.score };
+    if (r.a) row.a = r.a;
+    if (revealLines) row.line = r.line;
+    if (ids[i] === viewer) row.me = true;
+    return [row];
+  });
+}
+
+async function withRank(dayId: string, userId: string, run: RunRecord, stats: UserStats): Promise<RunResult> {
+  const [rank, total, riders] = await Promise.all([redis.zRank(K.lb(dayId), userId), redis.zCard(K.lb(dayId)), getRiders(dayId)]);
+  return { ...run, rank: rank === undefined ? total : total - rank, riders, streak: stats.streak };
+}
+
 api.get('/init', async (c) => {
-  const { postId } = context;
-
-  if (!postId) {
-    console.error('API Init Error: postId not found in devvit context');
-    return c.json<ErrorResponse>(
-      {
-        status: 'error',
-        message: 'postId is required but missing from context',
-      },
-      400
-    );
-  }
-
   try {
-    const [count, username] = await Promise.all([
-      redis.get('count'),
-      reddit.getCurrentUsername(),
+    const day = await dayForRequest();
+    if (!day) return c.json({ error: 'busy', message: 'The mountain is still being groomed. Try again in a moment.' }, 503);
+    const now = Date.now();
+    const today = dayIdFor(now);
+    const userId = context.userId;
+    const m = buildMountain(day.dayId, day.attempt);
+    const isToday = day.dayId === today;
+    const [tracks, riders, recent, stats, runRec, todayMeta, refill] = await Promise.all([
+      getTracks(day.dayId, m.w * m.h),
+      getRiders(day.dayId),
+      getRecent(day.dayId, 150),
+      userId ? getStats(userId) : Promise.resolve(emptyStats()),
+      userId ? getRun(day.dayId, userId) : Promise.resolve(null),
+      isToday ? Promise.resolve(day) : getMeta(today),
+      redis.get(K.refill(day.dayId)),
     ]);
+    const me: InitResponse['me'] = { loggedIn: Boolean(userId), stats };
+    if (context.username) me.username = context.username;
+    if (context.snoovatar) me.snoovatar = context.snoovatar;
+    if (userId && runRec) me.run = await withRank(day.dayId, userId, runRec, stats);
+    const res: InitResponse = {
+      day, isToday, tracks, riders, recent, me,
+      top: await topRows(day.dayId, userId, Boolean(runRec) || !isToday),
+      serverNow: now,
+      nextDayAt: nextDayAt(now),
+    };
+    if (todayMeta && !isToday) res.todayPostId = todayMeta.postId;
+    if (day.condition === 'storm' && isToday) res.nextStormAt = Math.min(res.nextDayAt, (Math.floor(now / 3_600_000) + 1) * 3_600_000);
+    if (refill) res.lastRefillAt = Number(refill);
+    return c.json(res);
+  } catch (err) {
+    console.error('[ft] init', err);
+    return c.json({ error: 'busy', message: 'Lift is on wind hold. Try again in a moment.' }, 500);
+  }
+});
 
-    return c.json<InitResponse>({
-      type: 'init',
-      postId: postId,
-      count: count ? parseInt(count) : 0,
-      username: username ?? 'anonymous',
-    });
-  } catch (error) {
-    console.error(`API Init Error for post ${postId}:`, error);
-    let errorMessage = 'Unknown error during initialization';
-    if (error instanceof Error) {
-      errorMessage = `Initialization failed: ${error.message}`;
+const fail = (c: HonoContext, status: 400 | 401 | 409 | 410 | 429 | 500, e: RunError) => c.json(e, status);
+
+api.post('/run', async (c) => {
+  const userId = context.userId;
+  const username = context.username;
+  if (!userId || !username) return fail(c, 401, { error: 'login', message: 'Log in to ride.' });
+  try {
+    const day = await dayForRequest();
+    if (!day) return fail(c, 500, { error: 'busy', message: 'Try again in a moment.' });
+    const now = Date.now();
+    if (day.dayId !== dayIdFor(now)) return fail(c, 410, { error: 'closed', message: 'This mountain is closed. Fresh snow is on today’s post.' });
+    const body: unknown = await c.req.json().catch(() => null);
+    const m = buildMountain(day.dayId, day.attempt);
+    const cols = parseCols((body as { cols?: unknown } | null)?.cols, m.w, m.h);
+    if (!cols || !isCompleteLine(m, cols)) return fail(c, 400, { error: 'illegal', message: 'That line doesn’t go.' });
+
+    const existing = await getRun(day.dayId, userId);
+    if (existing) {
+      return fail(c, 409, { error: 'exists', message: 'You already rode today.', run: await withRank(day.dayId, userId, existing, await getStats(userId)) });
     }
-    return c.json<ErrorResponse>(
-      { status: 'error', message: errorMessage },
-      400
-    );
+    // Snapshot of the snow at drop time
+    const [tracks, ridersBefore] = await Promise.all([getTracks(day.dayId, m.w * m.h), getRiders(day.dayId)]);
+    const tiers = tiersFor(tracks, ridersBefore);
+    const mine = scoreLine(m, cols, tiers);
+    const bestCols = solve(m, f100For(tiers)).best?.cols ?? cols;
+    const best = Math.max(mine.score, scoreLine(m, bestCols, tiers).score);
+    const iq = lineIQ(mine.score, best);
+    const record: RunRecord = {
+      u: username, line: encodeLine(cols), score: mine.score, iq, best, bestLine: encodeLine(bestCols),
+      firstTracks: mine.firstTracks, freshPct: mine.freshPct, carves: mine.carves, jumps: mine.jumps,
+      riderNo: 0, ridersBefore, rowTiers: mine.cells.map((cell) => (cell.jump ? 'j' : String(cell.tier))).join(''), ts: now,
+    };
+    if (context.snoovatar) record.a = context.snoovatar;
+
+    // One scored run per user per day: the atomic claim
+    const claimed = await redis.hSetNX(K.runs(day.dayId), userId, JSON.stringify(record));
+    if (!claimed) {
+      const again = await getRun(day.dayId, userId);
+      const e: RunError = { error: 'exists', message: 'You already rode today.' };
+      if (again) e.run = await withRank(day.dayId, userId, again, await getStats(userId));
+      return fail(c, 409, e);
+    }
+    record.riderNo = await redis.incrBy(K.riders(day.dayId), 1);
+    await Promise.all([
+      ...cols.flatMap((col, r) => (m.kind[r * m.w + col] === CLIFF ? [] : [redis.hIncrBy(K.tracks(day.dayId), String(r * m.w + col), 1)])),
+      redis.hSet(K.runs(day.dayId), { [userId]: JSON.stringify(record) }),
+      redis.zAdd(K.lb(day.dayId), { member: userId, score: lbScore(iq, mine.score, now) }),
+      redis.zAdd(K.recent(day.dayId), { member: recentMember({ ts: now, iq, line: record.line, u: username }), score: now }),
+    ]);
+    await redis.zRemRangeByRank(K.recent(day.dayId), 0, -RECENT_KEEP - 1);
+
+    const stats = await bumpStats(userId, day.dayId, record);
+    await redis.zAdd(K.streaks, { member: userId, score: stats.streak });
+    await redis.hSet(K.user(userId), { name: username });
+    try {
+      await realtime.send<RealtimeMsg>(channelFor(day.dayId), { kind: 'run', u: username, line: record.line, iq, riders: record.riderNo, ts: now });
+    } catch (err) {
+      console.error('[ft] realtime', err);
+    }
+    await setFlair(username, stats);
+    return c.json(await withRank(day.dayId, userId, record, stats));
+  } catch (err) {
+    console.error('[ft] run', err);
+    return fail(c, 500, { error: 'busy', message: 'Radio static. Your line is kept here. Try again.' });
   }
 });
 
-api.post('/increment', async (c) => {
-  const { postId } = context;
-  if (!postId) {
-    return c.json<ErrorResponse>(
-      {
-        status: 'error',
-        message: 'postId is required',
-      },
-      400
-    );
-  }
-
-  const count = await redis.incrBy('count', 1);
-  return c.json<IncrementResponse>({
-    count,
-    postId,
-    type: 'increment',
+async function bumpStats(userId: string, dayId: string, r: RunRecord): Promise<UserStats> {
+  const s = await getStats(userId);
+  const streak = s.lastDayId === addDays(dayId, -1) ? s.streak + 1 : s.lastDayId === dayId ? s.streak : 1;
+  const next: UserStats = {
+    ...s,
+    streak,
+    bestStreak: Math.max(s.bestStreak, streak),
+    lastDayId: dayId,
+    runs: s.runs + 1,
+    sumIQ: s.sumIQ + r.iq,
+    perfects: s.perfects + (r.iq >= 100 ? 1 : 0),
+    firstTracksTotal: s.firstTracksTotal + r.firstTracks,
+  };
+  await redis.hSet(K.user(userId), {
+    streak: String(next.streak), bestStreak: String(next.bestStreak), lastDayId: dayId, runs: String(next.runs),
+    sumIQ: String(next.sumIQ), perfects: String(next.perfects), firstTracksTotal: String(next.firstTracksTotal),
   });
+  return next;
+}
+
+/** Never blocks gameplay: flair failures are logged and ignored. */
+async function setFlair(username: string, s: UserStats): Promise<void> {
+  try {
+    if ((await settings.get<boolean>('streakFlair')) === false) return;
+    const text = s.perfects >= 2 ? `❄ Perfect Line ×${s.perfects}` : s.streak >= 2 ? `❄ ${s.streak}-day streak` : '❄ First Tracks';
+    await reddit.setUserFlair({ subredditName: context.subredditName, username, text, backgroundColor: '#1C2E4A', textColor: 'light' });
+  } catch (err) {
+    console.error('[ft] flair', err);
+  }
+}
+
+api.post('/share', async (c) => {
+  const userId = context.userId, username = context.username;
+  if (!userId || !username) return c.json({ error: 'login' }, 401);
+  const day = await dayForRequest();
+  if (!day) return c.json({ error: 'busy' }, 500);
+  const run = await getRun(day.dayId, userId);
+  if (!run) return c.json({ error: 'norun' }, 400);
+  if (run.shared) return c.json({ mode: run.shared, already: true });
+  if (!(await rateOk(userId, 'share', 10))) return c.json({ error: 'slow' }, 429);
+  const card = shareCard(day.dayNumber, day.name, run);
+  let mode: 'user' | 'app' = 'user';
+  try {
+    await reddit.submitComment({ id: day.postId as `t3_${string}`, text: card, runAs: 'USER' });
+  } catch (err) {
+    console.error('[ft] share as user failed, falling back to app', err);
+    mode = 'app';
+    try {
+      await reddit.submitComment({ id: day.postId as `t3_${string}`, text: `u/${username} rode it:\n\n${card}` });
+    } catch (err2) {
+      console.error('[ft] share as app failed', err2);
+      return c.json({ error: 'busy' }, 500);
+    }
+  }
+  run.shared = mode;
+  await redis.hSet(K.runs(day.dayId), { [userId]: JSON.stringify(run) });
+  return c.json({ mode });
 });
 
-api.post('/decrement', async (c) => {
-  const { postId } = context;
-  if (!postId) {
-    return c.json<ErrorResponse>(
-      {
-        status: 'error',
-        message: 'postId is required',
-      },
-      400
-    );
+api.post('/subscribe', async (c) => {
+  const userId = context.userId;
+  if (!userId) return c.json({ ok: false }, 401);
+  if (!(await rateOk(userId, 'sub', 30))) return c.json({ ok: false }, 429);
+  try {
+    await reddit.subscribeToCurrentSubreddit();
+    return c.json({ ok: true });
+  } catch (err) {
+    console.error('[ft] subscribe', err);
+    return c.json({ ok: false }, 500);
   }
+});
 
-  const count = await redis.incrBy('count', -1);
-  return c.json<DecrementResponse>({
-    count,
-    postId,
-    type: 'decrement',
-  });
+api.post('/onboarded', async (c) => {
+  if (context.userId) await redis.hSet(K.user(context.userId), { onboarded: '1' });
+  return c.json({ ok: true });
+});
+
+api.get('/leaderboard', async (c) => {
+  const userId = context.userId;
+  if (c.req.query('kind') === 'streaks') {
+    const top = await redis.zRange(K.streaks, 0, 9, { by: 'rank', reverse: true });
+    const rows: StreakRow[] = [];
+    for (const [i, t] of top.entries()) {
+      if (t.score < 1) continue;
+      const name = (await redis.hGet(K.user(t.member), 'name')) ?? '';
+      const row: StreakRow = { rank: i + 1, u: name, streak: t.score };
+      if (t.member === userId) row.me = true;
+      rows.push(row);
+    }
+    return c.json({ rows });
+  }
+  const day = await dayForRequest();
+  if (!day) return c.json({ rows: [] });
+  const isToday = day.dayId === dayIdFor(Date.now());
+  const rode = userId ? Boolean(await getRun(day.dayId, userId)) : false;
+  return c.json({ rows: await topRows(day.dayId, userId, rode || !isToday) });
+});
+
+api.get('/archive', async (c) => {
+  const ids = (await redis.zRange(K.days, 0, 29, { by: 'rank', reverse: true })).map((r) => r.member);
+  const userId = context.userId;
+  const out: ArchiveDay[] = [];
+  for (const dayId of ids) {
+    const meta = await getMeta(dayId);
+    if (!meta) continue;
+    const row: ArchiveDay = {
+      dayId, dayNumber: meta.dayNumber, name: meta.name, condition: meta.condition, riders: await getRiders(dayId), postId: meta.postId,
+    };
+    if (userId) {
+      const run = await getRun(dayId, userId);
+      if (run) row.myIQ = run.iq;
+    }
+    out.push(row);
+  }
+  return c.json({ days: out });
+});
+
+api.get('/day/:dayId', async (c) => {
+  const dayId = c.req.param('dayId');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dayId)) return c.json({ error: 'bad' }, 400);
+  const day = await getMeta(dayId);
+  if (!day) return c.json({ error: 'missing' }, 404);
+  const m = buildMountain(dayId, day.attempt);
+  const res: DayData = { day, tracks: await getTracks(dayId, m.w * m.h), riders: await getRiders(dayId), recent: await getRecent(dayId, 150) };
+  return c.json(res);
 });
