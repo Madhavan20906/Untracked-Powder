@@ -106,6 +106,9 @@ export function ArchiveSheet({ onClose, onPick, today, onToday }: { onClose: () 
 }
 
 const Art = {
+  daily: (
+    <svg viewBox="0 0 76 64"><rect width="76" height="64" rx="8" fill="#1C2E4A" />{[0, 1, 2, 3, 4, 5, 6].map((i) => <rect key={i} x={7 + i * 9.4} y="12" width="6" height="6" rx="1" transform={`rotate(45 ${10 + i * 9.4} 15)`} fill={i === 3 ? '#FFB547' : i < 6 ? '#BFE3FF' : '#2C4468'} />)}<rect x="10" y="30" width="56" height="12" rx="4" fill="#8FB8DE" /><text x="38" y="39" textAnchor="middle" fill="#0E1A2B" style={{ font: '700 8px "Barlow Condensed", sans-serif', letterSpacing: '1px' }}>POWDER HOUND</text><text x="38" y="55" textAnchor="middle" fill="#FFB547" style={{ font: '700 7.5px "Barlow Condensed", sans-serif', letterSpacing: '0.5px' }}>U/YOU'S DROP</text></svg>
+  ),
   draw: (
     <svg viewBox="0 0 76 64"><rect width="76" height="64" rx="8" fill="#F5F8FC" /><path d="M20 6v8M34 6v8" stroke="#0E1A2B" /><path d="M27 10c0 12 14 14 14 24s-12 12-10 24" stroke="#FF5A1F" strokeWidth="3" fill="none" strokeLinecap="round" /><circle cx="31" cy="58" r="3" fill="#FF5A1F" /></svg>
   ),
@@ -126,6 +129,7 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
     [Art.fresh, 'Fresh beats tracked', 'Every rider before you leaves tracks. Fresh snow scores full; soft, chopped and tracked-out snow score less. Stashes are deep.'],
     [Art.carve, 'Carve or fly', 'Back-to-back S-turns build a carve combo up to ×3.5. Two straight cells give you the speed to jump a cliff for air.'],
     [Art.iq, 'Line IQ', 'Graded against the best line still open when you dropped in. Fair at 00:01 or 23:59. 100 is a Perfect Line.'],
+    [Art.daily, 'Ride every day', 'Runs and fresh cuts raise your patrol rank, Rookie to Legend, shown as your flair. Keep your streak. The day’s best line names tomorrow’s cliff and stays in the Hall of Fame.'],
   ];
   return (
     <Sheet title="How to ride" onClose={onClose}>
