@@ -76,7 +76,7 @@ export async function getStats(userId: string): Promise<UserStats> {
     runs: Number(raw['runs'] ?? 0),
     sumIQ: Number(raw['sumIQ'] ?? 0),
     perfects: Number(raw['perfects'] ?? 0),
-    firstTracksTotal: Number(raw['firstTracksTotal'] ?? 0),
+    freshCutsTotal: Number(raw['freshCutsTotal'] ?? 0),
     onboarded: raw['onboarded'] === '1',
   } satisfies UserStats;
 }

@@ -107,11 +107,11 @@ describe('scoring', () => {
     const tiers: Tier[] = [0, 0, 0, 0, 3];
     expect(scoreLine(m, [0, 0, 0, 0, 0], tiers).score).toBe(30 + 2 + 15);
   });
-  it('golden: tracked cells and first tracks', () => {
+  it('golden: tracked cells and fresh cuts', () => {
     const m = grid([':', ':', ':']);
     const s = scoreLine(m, [0, 0, 0], [0, 1, 2]);
     expect(s.score).toBe(20 + 12 + 6);
-    expect(s.firstTracks).toBe(1);
+    expect(s.freshCuts).toBe(1);
     expect(s.freshPct).toBe(33);
   });
   it('golden: chain resets on straight and same-direction', () => {

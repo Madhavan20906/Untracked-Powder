@@ -36,7 +36,7 @@ export type CellScore = {
   units: number;
   chain: number;
   jump: boolean;
-  firstTrack: boolean;
+  freshCut: boolean;
 };
 
 export type LineScore = {
@@ -47,7 +47,7 @@ export type LineScore = {
   carves: number;
   jumps: number;
   stashes: number;
-  firstTracks: number;
+  freshCuts: number;
   /** % of ridden (non-cliff) cells that were fresh */
   freshPct: number;
 };

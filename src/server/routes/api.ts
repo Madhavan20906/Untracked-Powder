@@ -127,7 +127,7 @@ api.post('/run', async (c) => {
     const iq = lineIQ(mine.score, best);
     const record: RunRecord = {
       u: username, line: encodeLine(cols), score: mine.score, iq, best, bestLine: encodeLine(bestCols),
-      firstTracks: mine.firstTracks, freshPct: mine.freshPct, carves: mine.carves, jumps: mine.jumps,
+      freshCuts: mine.freshCuts, freshPct: mine.freshPct, carves: mine.carves, jumps: mine.jumps,
       riderNo: 0, ridersBefore, rowTiers: mine.cells.map((cell) => (cell.jump ? 'j' : String(cell.tier))).join(''), ts: now,
     };
     if (context.snoovatar) record.a = context.snoovatar;
@@ -178,11 +178,11 @@ async function bumpStats(userId: string, dayId: string, r: RunRecord): Promise<U
     runs: s.runs + 1,
     sumIQ: s.sumIQ + r.iq,
     perfects: s.perfects + (r.iq >= 100 ? 1 : 0),
-    firstTracksTotal: s.firstTracksTotal + r.firstTracks,
+    freshCutsTotal: s.freshCutsTotal + r.freshCuts,
   };
   await redis.hSet(K.user(userId), {
     streak: String(next.streak), bestStreak: String(next.bestStreak), lastDayId: dayId, runs: String(next.runs),
-    sumIQ: String(next.sumIQ), perfects: String(next.perfects), firstTracksTotal: String(next.firstTracksTotal),
+    sumIQ: String(next.sumIQ), perfects: String(next.perfects), freshCutsTotal: String(next.freshCutsTotal),
   });
   return next;
 }
@@ -191,7 +191,7 @@ async function bumpStats(userId: string, dayId: string, r: RunRecord): Promise<U
 async function setFlair(username: string, s: UserStats): Promise<void> {
   try {
     if ((await settings.get<boolean>('streakFlair')) === false) return;
-    const text = s.perfects >= 2 ? `❄ Perfect Line ×${s.perfects}` : s.streak >= 2 ? `❄ ${s.streak}-day streak` : '❄ First Tracks';
+    const text = s.perfects >= 2 ? `❄ Perfect Line ×${s.perfects}` : s.streak >= 2 ? `❄ ${s.streak}-day streak` : '❄ Powderline';
     await reddit.setUserFlair({ subredditName: context.subredditName, username, text, backgroundColor: '#1C2E4A', textColor: 'light' });
   } catch (err) {
     console.error('[ft] flair', err);

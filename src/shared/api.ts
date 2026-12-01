@@ -22,7 +22,7 @@ export type UserStats = {
   runs: number;
   sumIQ: number;
   perfects: number;
-  firstTracksTotal: number;
+  freshCutsTotal: number;
   onboarded: boolean;
 };
 
@@ -35,7 +35,7 @@ export type RunRecord = {
   iq: number;
   best: number;
   bestLine: string;
-  firstTracks: number;
+  freshCuts: number;
   freshPct: number;
   carves: number;
   jumps: number;
@@ -88,12 +88,12 @@ export type RealtimeMsg =
 export const channelFor = (dayId: string): string => `ft_${dayId.replaceAll('-', '')}`;
 
 export const EMPTY_STATS: UserStats = {
-  streak: 0, bestStreak: 0, lastDayId: '', runs: 0, sumIQ: 0, perfects: 0, firstTracksTotal: 0, onboarded: false,
+  streak: 0, bestStreak: 0, lastDayId: '', runs: 0, sumIQ: 0, perfects: 0, freshCutsTotal: 0, onboarded: false,
 };
 
 /** Spoiler-free share card: one emoji per row, quality not route. */
-export function shareCard(dayNumber: number, name: string, r: Pick<RunRecord, 'iq' | 'score' | 'firstTracks' | 'rowTiers'>): string {
+export function shareCard(dayNumber: number, name: string, r: Pick<RunRecord, 'iq' | 'score' | 'freshCuts' | 'rowTiers'>): string {
   const em: Record<string, string> = { '0': '✨', '1': '❄️', '2': '🌫️', '3': '🟫', j: '🪂' };
   const row = [...r.rowTiers].map((t) => em[t] ?? '').join('') + '🏁';
-  return `First Tracks #${dayNumber} · ${name}\nLine IQ ${r.iq} · ${r.score.toLocaleString('en-US')} pts · ${r.firstTracks} first tracks\n${row}`;
+  return `Powderline #${dayNumber} · ${name}\nLine IQ ${r.iq} · ${r.score.toLocaleString('en-US')} pts · ${r.freshCuts} fresh cuts\n${row}`;
 }

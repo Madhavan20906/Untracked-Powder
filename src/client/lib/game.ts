@@ -93,7 +93,7 @@ export function postUrl(postId: string): string {
   return sub ? `https://www.reddit.com/r/${sub}/comments/${id}/` : `https://www.reddit.com/comments/${id}/`;
 }
 
-/** "Since your run": how many rode after you and how many of your first tracks nobody has followed. */
+/** "Since your run": how many rode after you and how many of your fresh cuts nobody has followed. */
 export function sinceYou(m: Mountain, tracks: readonly number[], riders: number, run: { line: string; rowTiers: string; riderNo: number }) {
   const cols = decodeLine(run.line, m.w, m.h) ?? [];
   let firsts = 0, held = 0;

@@ -33,7 +33,7 @@ type ResultView = {
   iq: number;
   score: number;
   freshPct: number;
-  firstTracks: number;
+  freshCuts: number;
   ridersBefore: number;
   rank: number;
   riders: number;
@@ -83,7 +83,7 @@ function fromRun(r: RunResult, w: number, h: number): ResultView {
     practice: false,
     line: decodeLine(r.line, w, h) ?? [],
     bestLine: decodeLine(r.bestLine, w, h) ?? [],
-    iq: r.iq, score: r.score, freshPct: r.freshPct, firstTracks: r.firstTracks, ridersBefore: r.ridersBefore,
+    iq: r.iq, score: r.score, freshPct: r.freshPct, freshCuts: r.freshCuts, ridersBefore: r.ridersBefore,
     rank: r.rank, riders: r.riders, streak: r.streak, shared: r.shared,
     week: r.week, weekRank: r.weekRank, riderNo: r.riderNo, encoded: r.line, rowTiers: r.rowTiers,
   };
@@ -373,7 +373,7 @@ function Game() {
     setOnboarding(false);
     if (!server) {
       setResult({
-        practice: true, line, bestLine: bestCols, iq: localIQ, score: mine.score, freshPct: mine.freshPct, firstTracks: mine.firstTracks,
+        practice: true, line, bestLine: bestCols, iq: localIQ, score: mine.score, freshPct: mine.freshPct, freshCuts: mine.freshCuts,
         ridersBefore: practice?.riders ?? 0, rank: 0, riders: practice?.riders ?? 0, streak: 0,
         week: 0, weekRank: 0, riderNo: 0, encoded: '', rowTiers: '',
       });
@@ -606,7 +606,7 @@ function Game() {
             </div>
             <div className="result-badges">
               {!result.practice && result.ridersBefore === 0 ? <span className="result-badge">First chair</span> : null}
-              {result.firstTracks > 0 ? <span className="label" style={{ color: 'var(--stash)' }}>You were first on {result.firstTracks} cell{result.firstTracks === 1 ? '' : 's'}</span> : null}
+              {result.freshCuts > 0 ? <span className="label" style={{ color: 'var(--stash)' }}>You were first on {result.freshCuts} cell{result.freshCuts === 1 ? '' : 's'}</span> : null}
               {!result.practice ? (
                 <span className="result-streak"><WeekChain history={init?.me.history ?? []} /> {result.streak}-day streak</span>
               ) : null}
@@ -615,14 +615,14 @@ function Game() {
           <div className="result-row">
             <div className="stat"><span className="label">Score</span><span className="stat-v num">{fmt(result.score)}</span></div>
             <div className="stat"><span className="label">Fresh</span><span className="stat-v num">{result.freshPct}%</span></div>
-            <div className="stat"><span className="label">First tracks</span><span className="stat-v num">{result.firstTracks}</span></div>
+            <div className="stat"><span className="label">Fresh cuts</span><span className="stat-v num">{result.freshCuts}</span></div>
             <div className="stat"><span className="label">{result.practice ? 'Riders' : 'Rank'}</span><span className="stat-v num">{result.practice ? fmt(result.riders) : `#${result.rank}`}<span className="label" style={{ marginLeft: 4 }}>{result.practice ? '' : `of ${fmt(result.riders)}`}</span></span></div>
           </div>
           {since ? (
             <p className={`hook${since.after === 0 ? ' cool' : ''}`}>
               {since.after === 0
                 ? 'Nobody has dropped since you. Your line is still the freshest on the hill.'
-                : `Since you dropped: ${fmt(since.after)} rider${since.after === 1 ? '' : 's'}.${since.firsts ? ` ${since.held} of your ${since.firsts} first tracks still untouched.` : ''}`}
+                : `Since you dropped: ${fmt(since.after)} rider${since.after === 1 ? '' : 's'}.${since.firsts ? ` ${since.held} of your ${since.firsts} fresh cuts still untouched.` : ''}`}
             </p>
           ) : null}
           <div className="switch-row">
@@ -657,7 +657,7 @@ function Game() {
         <aside className="side panel" onPointerDown={(e) => e.stopPropagation()}>
           <h2 className="display">Today on the hill</h2>
           <p className="num" style={{ margin: 0, color: 'var(--muted)' }}>
-            {init ? (init.riders === 0 ? 'Untouched. Be the first track on Reddit today.' : `${fmt(init.riders)} riders · ${m ? freshPct(m, init.tracks) : 0}% still fresh`) : 'Reading the snow…'}
+            {init ? (init.riders === 0 ? 'Untouched. Be the first line on Reddit today.' : `${fmt(init.riders)} riders · ${m ? freshPct(m, init.tracks) : 0}% still fresh`) : 'Reading the snow…'}
           </p>
           <ul className="side-feed" aria-label="Latest riders">
             {(init?.recent ?? []).slice(-5).reverse().map((r) => <li key={`${r.u}${r.ts}`}>u/{r.u} dropped in · <span className="num">{r.iq} IQ</span></li>)}

@@ -95,7 +95,7 @@ export const isCompleteLine = (m: Mountain, cols: readonly number[]): boolean =>
  */
 export function scoreLine(m: Mountain, cols: readonly number[], tiers: readonly Tier[]): LineScore {
   const cells: CellScore[] = [];
-  let units = 0, carves = 0, jumps = 0, stashes = 0, firstTracks = 0, ridden = 0, fresh = 0;
+  let units = 0, carves = 0, jumps = 0, stashes = 0, freshCuts = 0, ridden = 0, fresh = 0;
   let s: RideState = START_STATE;
   for (let r = 0; r < cols.length; r++) {
     const c = cols[r] ?? 0;
@@ -109,16 +109,16 @@ export function scoreLine(m: Mountain, cols: readonly number[], tiers: readonly 
     const f = F100[tier] ?? 0;
     if (m.kind[i] === CLIFF) {
       jumps++;
-      cells.push({ row: r, col: c, tier, units: 0, chain: 0, jump: true, firstTrack: false });
+      cells.push({ row: r, col: c, tier, units: 0, chain: 0, jump: true, freshCut: false });
       continue;
     }
     let u = cellUnits(m.depth[i] ?? 0, f, s.chain);
     if (r > 0 && isCliff(m, r - 1, cols[r - 1] ?? 0)) u += airUnits(f);
     units += u;
     ridden++;
-    if (tier === 0) { fresh++; firstTracks++; }
+    if (tier === 0) { fresh++; freshCuts++; }
     if (m.kind[i] === STASH) stashes++;
-    cells.push({ row: r, col: c, tier, units: u, chain: s.chain, jump: false, firstTrack: tier === 0 });
+    cells.push({ row: r, col: c, tier, units: u, chain: s.chain, jump: false, freshCut: tier === 0 });
   }
   return {
     units,
@@ -127,7 +127,7 @@ export function scoreLine(m: Mountain, cols: readonly number[], tiers: readonly 
     carves,
     jumps,
     stashes,
-    firstTracks,
+    freshCuts,
     freshPct: ridden ? Math.round((100 * fresh) / ridden) : 0,
   };
 }

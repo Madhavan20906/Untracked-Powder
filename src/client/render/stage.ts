@@ -336,9 +336,9 @@ export class Stage {
       if (m.kind[cell.row * m.w + cell.col] === STASH) {
         this.emit(x, y, 30, -0.5, 140);
         this.emit(x, y, 30, 0.5, 140);
-        if (cell.firstTrack && !ride.firstStashCalled) {
+        if (cell.freshCut && !ride.firstStashCalled) {
           ride.firstStashCalled = true;
-          this.addFloat(cell.row, cell.col, 'FIRST TRACKS', P.stash, true);
+          this.addFloat(cell.row, cell.col, 'FRESH CUT', P.stash, true);
         }
       }
     }

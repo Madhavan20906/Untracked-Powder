@@ -64,7 +64,7 @@ function Inline() {
   const stats = (
     <p className="inline-stats num">
       {riders === 0 ? (
-        <span>Untouched. Be the first track on Reddit today.</span>
+        <span>Untouched. Be the first line on Reddit today.</span>
       ) : (
         <>
           <span>{fmt(riders)} rider{riders === 1 ? '' : 's'}</span>
@@ -89,7 +89,7 @@ function Inline() {
     const s = sinceYou(m, init.tracks, init.riders, run);
     hook = s.after === 0
       ? { text: 'Nobody has dropped since you. Your line is still the freshest on the hill.', cool: true }
-      : { text: `Since you dropped: ${fmt(s.after)} rider${s.after === 1 ? '' : 's'}.${s.firsts ? ` ${s.held} of your ${s.firsts} first tracks still untouched.` : ''}`, cool: s.held > 0 };
+      : { text: `Since you dropped: ${fmt(s.after)} rider${s.after === 1 ? '' : 's'}.${s.firsts ? ` ${s.held} of your ${s.firsts} fresh cuts still untouched.` : ''}`, cool: s.held > 0 };
   }
 
   let cta: ReactNode;

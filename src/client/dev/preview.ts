@@ -59,7 +59,7 @@ function runFor(cols: number[]): RunResult {
   lb.push({ rank: 0, u: 'you', iq, score: mine.score, line: encodeLine(cols), me: true });
   const sorted = [...lb].sort((a, b) => b.iq - a.iq || b.score - a.score);
   return {
-    u: 'you', line: encodeLine(cols), score: mine.score, iq, best: bestScore, bestLine: encodeLine(best.cols), firstTracks: mine.firstTracks,
+    u: 'you', line: encodeLine(cols), score: mine.score, iq, best: bestScore, bestLine: encodeLine(best.cols), freshCuts: mine.freshCuts,
     freshPct: mine.freshPct, carves: mine.carves, jumps: mine.jumps, riderNo: riders, ridersBefore: before,
     rowTiers: mine.cells.map((c) => (c.jump ? 'j' : String(c.tier))).join(''), ts: Date.now(),
     rank: sorted.findIndex((r) => r.me) + 1, riders, streak: 4, week: 3 * 80 + iq, weekRank: 3,
@@ -78,8 +78,8 @@ function init(): InitResponse {
   const sorted = [...lb].sort((a, b) => b.iq - a.iq || b.score - a.score).slice(0, 10).map((r, i) => ({ ...r, rank: i + 1 }));
   const res: InitResponse = {
     day: meta, isToday: !closed, tracks: [...tracks], riders, recent: recent.slice(-150),
-    me: anon ? { loggedIn: false, stats: { streak: 0, bestStreak: 0, lastDayId: '', runs: 0, sumIQ: 0, perfects: 0, firstTracksTotal: 0, onboarded: false }, history: [] }
-      : { loggedIn: true, username: 'you', stats: { streak: myRun ? 4 : 3, bestStreak: 6, lastDayId: addDays(today, -1), runs: 9, sumIQ: 700, perfects: 1, firstTracksTotal: 31, onboarded: q.get('onb') !== '1' },
+    me: anon ? { loggedIn: false, stats: { streak: 0, bestStreak: 0, lastDayId: '', runs: 0, sumIQ: 0, perfects: 0, freshCutsTotal: 0, onboarded: false }, history: [] }
+      : { loggedIn: true, username: 'you', stats: { streak: myRun ? 4 : 3, bestStreak: 6, lastDayId: addDays(today, -1), runs: 9, sumIQ: 700, perfects: 1, freshCutsTotal: 31, onboarded: q.get('onb') !== '1' },
         history: Array.from({ length: 7 }, (_, k) => ({ dayId: addDays(today, k - 6), iq: k === 6 ? (myRun ? myRun.iq : null) : k === 1 ? null : k === 3 ? 100 : 60 + k * 5 })) },
     top: sorted, serverNow: Date.now(), nextDayAt: nextDayAt(Date.now()),
   };

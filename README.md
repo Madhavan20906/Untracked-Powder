@@ -1,4 +1,4 @@
-# First Tracks
+# Powderline
 
 **Fresh snow. One run. Find the line nobody took.**
 
@@ -27,7 +27,7 @@ Per ridden cell: `10 × depth × freshness × (1 + 0.5 × carveChain)`. Snow dep
 - **Carves:** each direction change in a row adds +50%, capped at ×3.5.
 - **Jumps:** enter a cliff band straight with 2 straight steps of speed and land straight to earn `150 × freshness of the landing`.
 - **Line IQ** is `floor(100 × your score ÷ best score possible on the snow as it was when you dropped in)`. The server re-solves the mountain at your drop time, so riding at 00:01 or 23:59 is equally fair. 100 is a Perfect Line, and the result screen can show you the line you could have had.
-- **First tracks** are cells nobody had ridden yet today.
+- **Fresh cuts** are cells nobody had ridden yet today.
 
 ## Daily conditions
 
@@ -42,7 +42,7 @@ Per ridden cell: `10 × depth × freshness × (1 + 0.5 × carveChain)`. Snow dep
 - **One run a day** on a brand-new mountain.
 - **Streak + 7-day chain** on every result, and a feed-card nudge: *Ride today to keep your 6-day streak alive.*
 - **Weekly standings:** each run adds its Line IQ to the week, so a missed day costs points.
-- **Since your run:** reopen the post to see how many rode after you and how many of your first tracks are still untouched.
+- **Since your run:** reopen the post to see how many rode after you and how many of your fresh cuts are still untouched.
 - **Tomorrow teaser:** the next day's condition (Bluebird / Storm Day / Big Mountain) is always shown.
 
 ## Community features

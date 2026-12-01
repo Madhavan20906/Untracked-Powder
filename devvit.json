@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
-  "name": "first-tracks",
+  "name": "powderline",
   "post": {
     "dir": "dist/client",
     "entrypoints": {
@@ -41,14 +41,14 @@
   "menu": {
     "items": [
       {
-        "label": "First Tracks: post today's mountain",
+        "label": "Powderline: post today's mountain",
         "description": "Creates today's mountain if it doesn't exist yet (safe to repeat)",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-today"
       },
       {
-        "label": "First Tracks: reset my run (playtest)",
+        "label": "Powderline: reset my run (playtest)",
         "description": "Dev only: removes your run on this post",
         "location": "post",
         "postFilter": "currentApp",
@@ -62,7 +62,7 @@
       "streakFlair": {
         "type": "boolean",
         "label": "Award streak flair",
-        "helpText": "Show each rider's First Tracks streak as user flair",
+        "helpText": "Show each rider's Powderline streak as user flair",
         "defaultValue": true
       }
     }
