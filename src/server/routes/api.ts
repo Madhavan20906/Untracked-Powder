@@ -286,6 +286,10 @@ api.get('/archive', async (c) => {
     const row: ArchiveDay = {
       dayId, dayNumber: meta.dayNumber, name: meta.name, condition: meta.condition, riders: await getRiders(dayId), postId: meta.postId,
     };
+    if (meta.bestU) {
+      row.bestU = meta.bestU;
+      row.bestIQ = meta.bestIQ ?? 0;
+    }
     if (userId) {
       const run = await getRun(dayId, userId);
       if (run) row.myIQ = run.iq;

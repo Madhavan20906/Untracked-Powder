@@ -37,6 +37,7 @@ export function parseMeta(raw: Record<string, string>): DayMeta | null {
     condition: (raw['condition'] ?? 'bluebird') as Condition,
     postId: raw['postId'],
     createdAt: Number(raw['createdAt'] ?? 0),
+    ...(raw['bestU'] ? { bestU: raw['bestU'], bestIQ: Number(raw['bestIQ'] ?? 0) } : {}),
   };
 }
 

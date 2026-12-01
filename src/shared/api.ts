@@ -13,6 +13,9 @@ export type DayMeta = FtPostData & {
   condition: Condition;
   postId: string;
   createdAt: number;
+  /** Hall of Fame: the day's Line of the Day, recorded when the next day opens */
+  bestU?: string;
+  bestIQ?: number;
 };
 
 export type UserStats = {
@@ -76,7 +79,7 @@ export type InitResponse = {
 
 export type RunError = { error: 'closed' | 'login' | 'illegal' | 'exists' | 'busy'; message: string; run?: RunResult };
 
-export type ArchiveDay = { dayId: string; dayNumber: number; name: string; condition: Condition; riders: number; postId: string; myIQ?: number };
+export type ArchiveDay = { dayId: string; dayNumber: number; name: string; condition: Condition; riders: number; postId: string; myIQ?: number; bestU?: string; bestIQ?: number };
 
 export type DayData = { day: DayMeta; tracks: number[]; riders: number; recent: RecentLine[] };
 

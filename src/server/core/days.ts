@@ -29,6 +29,8 @@ export async function ensureDay(dayId: string): Promise<DayMeta | null> {
     const dayNumber = Math.max(1, daysBetween(epoch, dayId) + 1);
     const yesterday = addDays(dayId, -1);
     const winner = await lineOfTheDay(yesterday);
+    // Hall of Fame: yesterday's mountain keeps its best rider's name for good
+    if (winner) await redis.hSet(K.day(yesterday), { bestU: winner.u, bestIQ: String(winner.iq) });
     const signName = winner ? `u/${winner.u}'s Drop` : 'Unclaimed';
     const postData: FtPostData = { dayId, attempt: mountain.attempt, dayNumber, signName };
     const title = `Untracked #${dayNumber} · ${mountain.name} · ${CONDITION_LABEL[mountain.condition]}`;
