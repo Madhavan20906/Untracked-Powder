@@ -88,7 +88,7 @@ export function ArchiveSheet({ onClose, onPick, today }: { onClose: () => void; 
             <li key={d.dayId}>
               <button className="row-btn lb-row" onClick={() => onPick(d)} style={{ gridTemplateColumns: '44px 1fr auto' }}>
                 <span className="rank num">#{d.dayNumber}</span>
-                <span className="who">{d.name}<span className="sub num" style={{ display: 'block' }}>{d.dayId} · {CONDITION_LABEL[d.condition]} · {fmt(d.riders)} riders</span></span>
+                <span className="who">{d.name}<span className="sub num" style={{ display: 'block' }}>{d.dayId} · {CONDITION_LABEL[d.condition]} · {fmt(d.riders)} riders</span>{d.bestU ? <span className="sub hof" style={{ display: 'block' }}>Line of the Day · u/{d.bestU} · {d.bestIQ} IQ</span> : null}</span>
                 <span className="val num">{d.myIQ !== undefined ? d.myIQ : '—'}</span>
               </button>
             </li>

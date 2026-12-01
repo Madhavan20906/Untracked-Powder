@@ -71,7 +71,7 @@ if (q.get('ran') === '1') {
   myRun = runFor(solve(m, f).best!.cols);
 }
 
-const meta = { dayId, attempt: m.attempt, dayNumber: 12, signName: "u/couloir_kid's Drop", name: m.name, condition: m.condition, postId: 't3_preview', createdAt: Date.now() };
+const meta = { dayId, attempt: m.attempt, dayNumber: 12, signName: "u/couloir_kid's Drop", name: m.name, condition: m.condition, postId: 't3_preview', createdAt: Date.now(), ...(closed ? { bestU: 'powderhound', bestIQ: 99 } : {}) };
 (globalThis as Record<string, unknown>).__FT_POSTDATA__ = { dayId, attempt: m.attempt, dayNumber: 12, signName: meta.signName };
 
 function init(): InitResponse {
@@ -111,7 +111,7 @@ window.fetch = async (input: RequestInfo | URL, initArg?: RequestInit) => {
     return json({ rows });
   }
   if (path === '/api/archive') {
-    return json({ days: [1, 2, 3, 4].map((k) => { const d = addDays(today, -k); const g = generateDay(d).mountain; return { dayId: d, dayNumber: 12 - k, name: g.name, condition: g.condition, riders: 80 + k * 13, postId: `t3_${k}`, ...(k % 2 ? { myIQ: 70 + k * 5 } : {}) }; }) });
+    return json({ days: [1, 2, 3, 4].map((k) => { const d = addDays(today, -k); const g = generateDay(d).mountain; return { dayId: d, dayNumber: 12 - k, name: g.name, condition: g.condition, riders: 80 + k * 13, postId: `t3_${k}`, bestU: NAMES[k] ?? 'yardsale', bestIQ: 94 + k, ...(k % 2 ? { myIQ: 70 + k * 5 } : {}) }; }) });
   }
   if (path.startsWith('/api/day/')) {
     const d = path.slice('/api/day/'.length);

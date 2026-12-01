@@ -84,7 +84,8 @@ function Inline() {
   // daily hooks: protect the streak before you ride; see what the crowd did to your line after
   let hook: { text: string; cool: boolean } | null = null;
   const streak = init?.me.stats.streak ?? 0;
-  if (!closed && !run && streak >= 1) hook = { text: `Ride today to keep your ${streak}-day streak alive.`, cool: false };
+  if (closed && meta?.bestU) hook = { text: `Line of the Day: u/${meta.bestU} · ${meta.bestIQ ?? 0} IQ. That name stays on this mountain.`, cool: true };
+  else if (!closed && !run && streak >= 1) hook = { text: `Ride today to keep your ${streak}-day streak alive.`, cool: false };
   else if (!closed && run && m && init) {
     const s = sinceYou(m, init.tracks, init.riders, run);
     hook = s.after === 0
@@ -97,9 +98,9 @@ function Inline() {
     cta = (
       <div className="inline-ctas">
         {init?.todayPostId ? (
-          <button className="btn btn-primary" onClick={() => navigateTo(postUrl(init.todayPostId!))}>Ride today’s mountain</button>
+          <button className="btn btn-primary" onClick={() => navigateTo(postUrl(init.todayPostId!))}>Ride today’s</button>
         ) : null}
-        <button className="btn btn-quiet" onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}>Practice this one</button>
+        <button className="btn btn-quiet" onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}>Practice it</button>
       </div>
     );
   } else if (run) {

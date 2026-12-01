@@ -10,7 +10,7 @@
 .inline-stats { margin: 2px 0 6px; display: flex; flex-wrap: wrap; gap: 6px; font: 600 15px/1.2 var(--cond); letter-spacing: 0.02em; color: var(--snow); }
 .inline-drop { width: 100%; }
 .inline-ctas { display: flex; gap: 8px; }
-.inline-ctas .btn { flex: 1; }
+.inline-ctas .btn { flex: 1; min-width: 0; padding: 0 10px; }
 .inline-foot { margin: 2px 0 0; text-align: center; }
 .closed-banner { margin: 0; color: var(--lodge); }
 .iq-badge { background: var(--night); color: var(--snow); border-radius: 8px; padding: 5px 8px; font-size: 14px; letter-spacing: 0.04em; }
@@ -133,3 +133,6 @@
 .progress-trend .up { color: var(--stash); }
 .progress-trend .down { color: var(--muted); }
 .result-iq .big { font-size: 84px; }
+
+/* Hall of Fame */
+.lb-row .hof { color: var(--lodge); margin-top: 3px; }
