@@ -18,6 +18,9 @@ The twist is that **every redditor who rode before you left tracks, and tracked 
 - **Tomorrow is always teased.** Bluebird, Storm Day (hourly refills) or Big Mountain (20 rows, two cliffs) follow a weekly rhythm.
 - **u/winner's Drop.** Yesterday's Line of the Day names today's main cliff on a trail sign. You can earn a landmark.
 - **Patrol Report.** One daily comment recaps yesterday and seeds the discussion.
+- **Patrol ranks.** Days ridden, fresh cuts and Perfect Lines move you from Rookie to Legend, and your rank becomes your subreddit flair.
+- **Proof you're improving.** This week's average Line IQ vs last week's, on every result.
+- **Hall of Fame.** Each mountain keeps its Line of the Day forever.
 
 ## Line IQ: fair at 00:01 or 23:59
 Your raw score depends on when you ride, so you're graded on **Line IQ**: your score as a percentage of the best line that was *still possible when you dropped in*. The server runs an exact solver on the snow at your drop time. Afterwards you can toggle a ghost of the line you could have had.

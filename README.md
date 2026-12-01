@@ -48,6 +48,10 @@ Per ridden cell: `10 × depth × freshness × (1 + 0.5 × carveChain)`. Snow dep
 - **Weekly standings:** each run adds its Line IQ to the week, so a missed day costs points.
 - **Since your run:** reopen the post to see how many rode after you and how many of your fresh cuts are still untouched.
 - **Tomorrow teaser:** the next day's condition (Bluebird / Storm Day / Big Mountain) is always shown.
+- **Patrol ranks:** Rookie → Patroller → Guide → Powder Hound → Legend, earned by days ridden, fresh cuts and Perfect Lines; shown on the result card and as Reddit flair.
+- **You're getting better:** the result card compares this week's average Line IQ to last week's.
+- **Hall of Fame:** every mountain permanently keeps its Line of the Day, in the archive and on the closed post.
+- **Practice:** after your one scored run, keep trying lines on today's snow, or any past mountain. Unranked, and no tracks left behind.
 
 ## Community features
 
