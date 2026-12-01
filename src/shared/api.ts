@@ -48,12 +48,16 @@ export type RunRecord = {
   shared?: 'user' | 'app';
 };
 
-export type RunResult = RunRecord & { rank: number; riders: number; streak: number };
+export type RunResult = RunRecord & { rank: number; riders: number; streak: number; week: number; weekRank: number };
+
+/** One day of a rider's week; iq null = didn't ride. */
+export type DayIQ = { dayId: string; iq: number | null };
 
 export type RecentLine = { u: string; line: string; iq: number; ts: number };
 
 export type LbRow = { rank: number; u: string; a?: string; iq: number; score: number; line?: string; me?: boolean };
 export type StreakRow = { rank: number; u: string; streak: number; me?: boolean };
+export type WeekRow = { rank: number; u: string; week: number; me?: boolean };
 
 export type InitResponse = {
   day: DayMeta;
@@ -62,7 +66,7 @@ export type InitResponse = {
   tracks: number[];
   riders: number;
   recent: RecentLine[];
-  me: { loggedIn: boolean; username?: string; snoovatar?: string; run?: RunResult; stats: UserStats };
+  me: { loggedIn: boolean; username?: string; snoovatar?: string; run?: RunResult; stats: UserStats; history: DayIQ[] };
   top: LbRow[];
   serverNow: number;
   nextDayAt: number;

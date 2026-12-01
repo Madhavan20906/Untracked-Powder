@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { ArchiveDay, LbRow, StreakRow } from '../../shared/api.ts';
+import type { ArchiveDay, LbRow, StreakRow, WeekRow } from '../../shared/api.ts';
 import { CONDITION_LABEL } from '../../shared/daily.ts';
 import { api } from '../lib/api.ts';
 import { fmt } from '../lib/game.ts';
@@ -28,8 +28,8 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 }
 
 export function LeaderboardSheet({ onClose, onPick, rode, isToday }: { onClose: () => void; onPick: (row: LbRow) => void; rode: boolean; isToday: boolean }) {
-  const [tab, setTab] = useState<'today' | 'streaks'>('today');
-  const [rows, setRows] = useState<(LbRow | StreakRow)[] | null>(null);
+  const [tab, setTab] = useState<'today' | 'week' | 'streaks'>('today');
+  const [rows, setRows] = useState<(LbRow | StreakRow | WeekRow)[] | null>(null);
   useEffect(() => {
     setRows(null);
     api.leaderboard(tab).then((r) => setRows(r.rows)).catch(() => setRows([]));
@@ -37,13 +37,13 @@ export function LeaderboardSheet({ onClose, onPick, rode, isToday }: { onClose: 
   return (
     <Sheet title="Leaderboard" onClose={onClose}>
       <div className="tabs" role="tablist">
-        {(['today', 'streaks'] as const).map((t) => (
-          <button key={t} role="tab" className="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t === 'today' ? 'Today' : 'Streaks'}</button>
+        {(['today', 'week', 'streaks'] as const).map((t) => (
+          <button key={t} role="tab" className="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t === 'today' ? 'Today' : t === 'week' ? 'This week' : 'Streaks'}</button>
         ))}
       </div>
       {tab === 'today' && isToday && !rode ? <p className="label" style={{ margin: '10px 4px 0' }}>Ride first to see other riders’ lines.</p> : null}
       {rows === null ? <p className="empty">Radioing the patrol…</p> : rows.length === 0 ? (
-        <p className="empty">{tab === 'today' ? 'No riders yet. The whole mountain is yours.' : 'No streaks yet. Ride two days in a row to start one.'}</p>
+        <p className="empty">{tab === 'today' ? 'No riders yet. The whole mountain is yours.' : tab === 'week' ? 'Nobody on the board this week yet. Every run adds its Line IQ.' : 'No streaks yet. Ride two days in a row to start one.'}</p>
       ) : (
         <ol className="lb">
           {rows.map((row) => {
@@ -53,7 +53,7 @@ export function LeaderboardSheet({ onClose, onPick, rode, isToday }: { onClose: 
                 <span className="rank num">#{row.rank}</span>
                 <Avatar name={row.u} src={isLb ? row.a : undefined} />
                 <span className="who">u/{row.u}{isLb ? <span className="sub num" style={{ display: 'block' }}>{fmt(row.score)} pts</span> : null}</span>
-                <span className="val num">{isLb ? `${row.iq}` : `${row.streak}d`}</span>
+                <span className="val num">{isLb ? `${row.iq}` : 'week' in row ? fmt(row.week) : `${row.streak}d`}</span>
               </>
             );
             return (

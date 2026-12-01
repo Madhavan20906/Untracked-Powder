@@ -92,3 +92,15 @@ export function postUrl(postId: string): string {
   const id = postId.replace(/^t3_/, '');
   return sub ? `https://www.reddit.com/r/${sub}/comments/${id}/` : `https://www.reddit.com/comments/${id}/`;
 }
+
+/** "Since your run": how many rode after you and how many of your first tracks nobody has followed. */
+export function sinceYou(m: Mountain, tracks: readonly number[], riders: number, run: { line: string; rowTiers: string; riderNo: number }) {
+  const cols = decodeLine(run.line, m.w, m.h) ?? [];
+  let firsts = 0, held = 0;
+  cols.forEach((c, r) => {
+    if (run.rowTiers[r] !== '0') return;
+    firsts++;
+    if ((tracks[r * m.w + c] ?? 0) <= 1) held++;
+  });
+  return { after: Math.max(0, riders - run.riderNo), firsts, held };
+}

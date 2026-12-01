@@ -8,6 +8,11 @@ export const dayIdFor = (ms: number): string => new Date(ms).toISOString().slice
 export const dayStartMs = (dayId: string): number => Date.parse(`${dayId}T00:00:00Z`);
 export const addDays = (dayId: string, n: number): string => dayIdFor(dayStartMs(dayId) + n * DAY_MS);
 export const daysBetween = (a: string, b: string): number => Math.round((dayStartMs(b) - dayStartMs(a)) / DAY_MS);
+/** Monday (UTC) of the week containing dayId: weekly standings key. */
+export function weekIdFor(dayId: string): string {
+  const wd = new Date(dayStartMs(dayId)).getUTCDay();
+  return addDays(dayId, -((wd + 6) % 7));
+}
 export const nextDayAt = (ms: number): number => dayStartMs(dayIdFor(ms)) + DAY_MS;
 
 export function conditionFor(dayId: string): Condition {

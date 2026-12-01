@@ -2,10 +2,10 @@ import { Hono } from 'hono';
 import type { Context as HonoContext } from 'hono';
 import { context, realtime, redis, reddit, settings } from '@devvit/web/server';
 import type {
-  ArchiveDay, DayData, DayMeta, InitResponse, LbRow, RealtimeMsg, RunError, RunRecord, RunResult, StreakRow, UserStats,
+  ArchiveDay, DayData, DayMeta, InitResponse, LbRow, RealtimeMsg, RunError, RunRecord, RunResult, StreakRow, UserStats, WeekRow,
 } from '../../shared/api.ts';
 import { channelFor, shareCard } from '../../shared/api.ts';
-import { addDays, dayIdFor, nextDayAt } from '../../shared/daily.ts';
+import { addDays, dayIdFor, nextDayAt, weekIdFor } from '../../shared/daily.ts';
 import { encodeLine, parseCols } from '../../shared/encoding.ts';
 import { buildMountain } from '../../shared/generator.ts';
 import { f100For, isCompleteLine, lineIQ, scoreLine, tiersFor } from '../../shared/rules.ts';
@@ -13,7 +13,7 @@ import { solve } from '../../shared/solver.ts';
 import { CLIFF } from '../../shared/types.ts';
 import { ensureDay } from '../core/days.ts';
 import {
-  emptyStats, getMeta, getRecent, getRiders, getRun, getStats, getTracks, K, lbScore, rateOk, RECENT_KEEP, recentMember,
+  emptyStats, getHistory, getMeta, getRecent, getRiders, getRun, getStats, getTracks, K, lbScore, rateOk, RECENT_KEEP, recentMember,
 } from '../core/store.ts';
 
 export const api = new Hono();
@@ -49,8 +49,15 @@ async function topRows(dayId: string, viewer: string | undefined, revealLines: b
 }
 
 async function withRank(dayId: string, userId: string, run: RunRecord, stats: UserStats): Promise<RunResult> {
-  const [rank, total, riders] = await Promise.all([redis.zRank(K.lb(dayId), userId), redis.zCard(K.lb(dayId)), getRiders(dayId)]);
-  return { ...run, rank: rank === undefined ? total : total - rank, riders, streak: stats.streak };
+  const wk = K.week(weekIdFor(dayId));
+  const [rank, total, riders, week, wRank, wTotal] = await Promise.all([
+    redis.zRank(K.lb(dayId), userId), redis.zCard(K.lb(dayId)), getRiders(dayId),
+    redis.zScore(wk, userId), redis.zRank(wk, userId), redis.zCard(wk),
+  ]);
+  return {
+    ...run, rank: rank === undefined ? total : total - rank, riders, streak: stats.streak,
+    week: week ?? 0, weekRank: wRank === undefined ? wTotal : wTotal - wRank,
+  };
 }
 
 api.get('/init', async (c) => {
@@ -71,7 +78,7 @@ api.get('/init', async (c) => {
       isToday ? Promise.resolve(day) : getMeta(today),
       redis.get(K.refill(day.dayId)),
     ]);
-    const me: InitResponse['me'] = { loggedIn: Boolean(userId), stats };
+    const me: InitResponse['me'] = { loggedIn: Boolean(userId), stats, history: userId ? await getHistory(userId, today) : [] };
     if (context.username) me.username = context.username;
     if (context.snoovatar) me.snoovatar = context.snoovatar;
     if (userId && runRec) me.run = await withRank(day.dayId, userId, runRec, stats);
@@ -144,6 +151,8 @@ api.post('/run', async (c) => {
 
     const stats = await bumpStats(userId, day.dayId, record);
     await redis.zAdd(K.streaks, { member: userId, score: stats.streak });
+    await redis.hSet(K.hist(userId), { [day.dayId]: String(iq) });
+    await redis.zIncrBy(K.week(weekIdFor(day.dayId)), userId, iq);
     await redis.hSet(K.user(userId), { name: username });
     try {
       await realtime.send<RealtimeMsg>(channelFor(day.dayId), { kind: 'run', u: username, line: record.line, iq, riders: record.riderNo, ts: now });
@@ -240,13 +249,21 @@ api.get('/leaderboard', async (c) => {
   if (c.req.query('kind') === 'streaks') {
     const top = await redis.zRange(K.streaks, 0, 9, { by: 'rank', reverse: true });
     const rows: StreakRow[] = [];
-    for (const [i, t] of top.entries()) {
+    for (const t of top) {
       if (t.score < 1) continue;
-      const name = (await redis.hGet(K.user(t.member), 'name')) ?? '';
-      const row: StreakRow = { rank: i + 1, u: name, streak: t.score };
+      const [name, last] = await redis.hMGet(K.user(t.member), ['name', 'lastDayId']);
+      const today = dayIdFor(Date.now());
+      if (last !== today && last !== addDays(today, -1)) continue; // broken streak
+      const row: StreakRow = { rank: rows.length + 1, u: name ?? '', streak: t.score };
       if (t.member === userId) row.me = true;
       rows.push(row);
     }
+    return c.json({ rows });
+  }
+  if (c.req.query('kind') === 'week') {
+    const top = await redis.zRange(K.week(weekIdFor(dayIdFor(Date.now()))), 0, 9, { by: 'rank', reverse: true });
+    const names = top.length ? await Promise.all(top.map((t) => redis.hGet(K.user(t.member), 'name'))) : [];
+    const rows: WeekRow[] = top.map((t, i) => ({ rank: i + 1, u: names[i] ?? '', week: t.score, ...(t.member === userId ? { me: true } : {}) }));
     return c.json({ rows });
   }
   const day = await dayForRequest();

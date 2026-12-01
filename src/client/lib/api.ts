@@ -1,4 +1,4 @@
-import type { ArchiveDay, DayData, InitResponse, LbRow, RunError, RunResult, StreakRow } from '../../shared/api.ts';
+import type { ArchiveDay, DayData, InitResponse, LbRow, RunError, RunResult, StreakRow, WeekRow } from '../../shared/api.ts';
 
 export class HttpError extends Error {
   readonly status: number;
@@ -25,7 +25,7 @@ export const api = {
   share: () => post<{ mode?: 'user' | 'app'; already?: boolean; error?: string }>('/api/share'),
   subscribe: () => post<{ ok: boolean }>('/api/subscribe'),
   onboarded: () => post<{ ok: boolean }>('/api/onboarded'),
-  leaderboard: (kind: 'today' | 'streaks') => call<{ rows: LbRow[] | StreakRow[] }>(`/api/leaderboard?kind=${kind}`),
+  leaderboard: (kind: 'today' | 'week' | 'streaks') => call<{ rows: LbRow[] | StreakRow[] | WeekRow[] }>(`/api/leaderboard?kind=${kind}`),
   archive: () => call<{ days: ArchiveDay[] }>('/api/archive'),
   day: (dayId: string) => call<DayData>(`/api/day/${dayId}`),
 };

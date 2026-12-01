@@ -4,7 +4,7 @@ import type { CellKind, Mountain, Tier } from '../src/shared/types.ts';
 import { STASH_DEPTH, firstIllegalRow, isCompleteLine, lineIQ, scoreLine, stepFail, tierOf, tiersFor, f100For } from '../src/shared/rules.ts';
 import { kBestDiverse, overlap, solve, trueUnits } from '../src/shared/solver.ts';
 import { buildMountain, generateDay, validate } from '../src/shared/generator.ts';
-import { addDays, conditionFor, dayIdFor } from '../src/shared/daily.ts';
+import { addDays, conditionFor, dayIdFor, weekIdFor } from '../src/shared/daily.ts';
 import { decodeLine, encodeLine, parseCols } from '../src/shared/encoding.ts';
 import { mulberry32 } from '../src/shared/rng.ts';
 
@@ -181,6 +181,9 @@ describe('generator', () => {
     expect(conditionFor('2026-12-02')).toBe('bluebird');
     expect(conditionFor('2026-12-05')).toBe('big');
     expect(dayIdFor(Date.parse('2026-12-01T23:59:59Z'))).toBe('2026-12-01');
+    expect(weekIdFor('2026-11-30')).toBe('2026-11-30'); // Monday
+    expect(weekIdFor('2026-12-06')).toBe('2026-11-30'); // Sunday belongs to the same week
+    expect(weekIdFor('2026-12-07')).toBe('2026-12-07');
   });
 });
 

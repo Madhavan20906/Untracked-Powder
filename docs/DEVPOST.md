@@ -1,0 +1,47 @@
+# First Tracks: Devpost write-up
+
+**Tagline:** Fresh snow. One run. Find the line nobody took.
+
+## Inspiration
+Powder days are the most communal-yet-competitive mornings there are. Everyone wants first tracks, everyone can see where everyone else went, and the best line keeps moving as the mountain gets tracked out. We wanted a daily puzzle where the rest of Reddit *is* the puzzle.
+
+## What it does
+Every day at 00:00 UTC a new mountain is posted to the subreddit. You get one run: drag your line from the summit gates to the lodge, threading trees, chaining S-turns, jumping a cliff band and diving into powder stashes. Then you watch a short cinematic of your run.
+
+The twist is that **every redditor who rode before you left tracks, and tracked snow is worth less.** The obvious line is tracked out within the hour, so the best line keeps moving all day. By evening the post is a heatmap of hundreds of grooves: the subreddit's collective line choice, visible right in the feed.
+
+## Why you come back tomorrow
+- **One run a day.** The scarcity is the point; tomorrow is a new mountain.
+- **A streak and a 7-day chain** on every result. The feed card warns you to "ride today to keep your 6-day streak alive".
+- **Weekly standings.** Every run adds its Line IQ to the week, so a missed day costs points.
+- **Since your run.** Reopen the post and see how many riders came after you and how many of your first tracks are still untouched.
+- **Tomorrow is always teased.** Bluebird, Storm Day (hourly refills) or Big Mountain (20 rows, two cliffs) follow a weekly rhythm.
+- **u/winner's Drop.** Yesterday's Line of the Day names today's main cliff on a trail sign. You can earn a landmark.
+- **Patrol Report.** One daily comment recaps yesterday and seeds the discussion.
+
+## Line IQ: fair at 00:01 or 23:59
+Your raw score depends on when you ride, so you're graded on **Line IQ**: your score as a percentage of the best line that was *still possible when you dropped in*. The server runs an exact solver on the snow at your drop time. Afterwards you can toggle a ghost of the line you could have had.
+
+## How the crowd changes the puzzle
+Freshness tiers scale with the day's rider count (fresh / soft ≤8% / chopped ≤25% / tracked out). The generator only ships mountains with at least three strong, genuinely different lines, so tracking out line #1 creates real alternatives instead of a dead end.
+
+## How we built it
+- **Devvit Web:** a Hono server with Redis, realtime, the scheduler and Reddit APIs; a React UI; a custom Canvas2D renderer. Every tree, cliff, cornice, lodge and groove is drawn in code.
+- **Deterministic shared rules.** Client and server import the same rules, generator and solver. The feed card draws today's mountain from `postData` before any network call. The server is authoritative and re-scores every line.
+- **Exact DP solver** over row × column × last move × carve chain × speed × jumped. It is verified against brute force on 200 random grids.
+- **Solver-validated generator.** It is seeded per day and rejects mountains that are too easy, too straight or lack alternatives. 365 consecutive days validate in CI.
+- **Calibration by simulation.** 8 days × 300 simulated riders using four strategies. Our first scoring let random lines reach ~70 IQ, so we retuned it until random lines scored 47, careful planners 87, and solver-optimal 100. The best line drifts 54–97% of its cells by rider 50, and late riders still find 17% fresh-or-soft snow.
+
+## Challenges
+- Making the crowd mechanic fun rather than punishing, which is why alternatives are validated and IQ is graded at drop time.
+- Fitting a readable mountain on a phone and in the feed with no scrolling.
+- Being honest at low traffic. There are no bots or fake scores. An untouched mountain is presented as pristine ("Be the first track on Reddit today"), and the first rider gets a First Chair badge.
+
+## What's next
+Seasons with a running mountain map, cross-subreddit mountains, community-voted conditions, and replays of the Line of the Day.
+
+## Screenshots to attach
+1. Feed card with live grooves (`docs/preview-inline.png`; replace with a real-subreddit capture)
+2. Planning a line with the legal-move rings
+3. Mid-ride: spray and the CARVE ×3 popup (`docs/preview-ride.png`)
+4. Result card with the best-line ghost (`docs/preview-result.png`)

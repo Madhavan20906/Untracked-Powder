@@ -37,6 +37,14 @@ Per ridden cell: `10 × depth × freshness × (1 + 0.5 × carveChain)`. Snow dep
 | Tue, Thu | **Storm Day**: snow keeps falling; every hour all tracks decay to 60% and the mountain partly refills |
 | Sat | **Big Mountain**: 9×20, two cliff bands, more stashes, alpenglow |
 
+## Why you come back every day
+
+- **One run a day** on a brand-new mountain.
+- **Streak + 7-day chain** on every result, and a feed-card nudge: *Ride today to keep your 6-day streak alive.*
+- **Weekly standings:** each run adds its Line IQ to the week, so a missed day costs points.
+- **Since your run:** reopen the post to see how many rode after you and how many of your first tracks are still untouched.
+- **Tomorrow teaser:** the next day's condition (Bluebird / Storm Day / Big Mountain) is always shown.
+
 ## Community features
 
 - **The mountain is a shared artifact.** Every rider's grooves stay on the snow. By evening the post is a heatmap of the subreddit's line choices, and new runs draw in live.

@@ -5,10 +5,9 @@ import { StrictMode, useEffect, useRef, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { navigateTo, requestExpandedMode, showLoginPrompt } from '@devvit/web/client';
-import { CONDITION_LABEL } from '../shared/daily.ts';
+import { addDays, CONDITION_LABEL, conditionFor } from '../shared/daily.ts';
 import { decodeLine } from '../shared/encoding.ts';
-import { iqLabel } from '../shared/rules.ts';
-import { countdown, fmt, freshPct, postDay, postUrl } from './lib/game.ts';
+import { countdown, fmt, freshPct, postDay, postUrl, sinceYou, todayId } from './lib/game.ts';
 import { useDay } from './lib/useDay.ts';
 import type { Animate } from './lib/useDay.ts';
 import type { Stage } from './render/stage.ts';
@@ -82,6 +81,17 @@ function Inline() {
     </p>
   );
 
+  // daily hooks: protect the streak before you ride; see what the crowd did to your line after
+  let hook: { text: string; cool: boolean } | null = null;
+  const streak = init?.me.stats.streak ?? 0;
+  if (!closed && !run && streak >= 1) hook = { text: `Ride today to keep your ${streak}-day streak alive.`, cool: false };
+  else if (!closed && run && m && init) {
+    const s = sinceYou(m, init.tracks, init.riders, run);
+    hook = s.after === 0
+      ? { text: 'Nobody has dropped since you. Your line is still the freshest on the hill.', cool: true }
+      : { text: `Since you dropped: ${fmt(s.after)} rider${s.after === 1 ? '' : 's'}.${s.firsts ? ` ${s.held} of your ${s.firsts} first tracks still untouched.` : ''}`, cool: s.held > 0 };
+  }
+
   let cta: ReactNode;
   if (closed) {
     cta = (
@@ -127,12 +137,14 @@ function Inline() {
       <section className="inline-panel panel" style={narrow ? { height: panelH } : undefined}>
         {closed ? <p className="closed-banner label">This mountain is closed</p> : null}
         <h1 className="display inline-name">{name || ' '}</h1>
-        <p className="inline-report">
-          {m ? `Fresh overnight: ${m.snowfallCm} cm. ${m.report}` : ' '}
-        </p>
+        {hook ? (
+          <p className={`hook${hook.cool ? ' cool' : ''}`}>{hook.text}</p>
+        ) : (
+          <p className="inline-report">{m ? `Fresh overnight: ${m.snowfallCm} cm. ${m.report}` : ' '}</p>
+        )}
         {stats}
         {cta}
-        {run && !closed ? <p className="inline-foot label">{iqLabel(run.iq)} · rank #{run.rank} · new snow in {countdown((init?.nextDayAt ?? 0) - Date.now())}</p> : null}
+        {run && !closed ? <p className="inline-foot label">#{run.rank} today · new snow {countdown((init?.nextDayAt ?? 0) - Date.now())} · next: {CONDITION_LABEL[conditionFor(addDays(todayId(), 1))]}</p> : null}
         {day.error ? <p className="inline-foot label">{day.error}</p> : null}
       </section>
     </main>

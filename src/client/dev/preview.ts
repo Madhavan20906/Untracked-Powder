@@ -62,7 +62,7 @@ function runFor(cols: number[]): RunResult {
     u: 'you', line: encodeLine(cols), score: mine.score, iq, best: bestScore, bestLine: encodeLine(best.cols), firstTracks: mine.firstTracks,
     freshPct: mine.freshPct, carves: mine.carves, jumps: mine.jumps, riderNo: riders, ridersBefore: before,
     rowTiers: mine.cells.map((c) => (c.jump ? 'j' : String(c.tier))).join(''), ts: Date.now(),
-    rank: sorted.findIndex((r) => r.me) + 1, riders, streak: 4,
+    rank: sorted.findIndex((r) => r.me) + 1, riders, streak: 4, week: 3 * 80 + iq, weekRank: 3,
   };
 }
 if (q.get('ran') === '1') {
@@ -78,8 +78,9 @@ function init(): InitResponse {
   const sorted = [...lb].sort((a, b) => b.iq - a.iq || b.score - a.score).slice(0, 10).map((r, i) => ({ ...r, rank: i + 1 }));
   const res: InitResponse = {
     day: meta, isToday: !closed, tracks: [...tracks], riders, recent: recent.slice(-150),
-    me: anon ? { loggedIn: false, stats: { streak: 0, bestStreak: 0, lastDayId: '', runs: 0, sumIQ: 0, perfects: 0, firstTracksTotal: 0, onboarded: false } }
-      : { loggedIn: true, username: 'you', stats: { streak: myRun ? 4 : 3, bestStreak: 6, lastDayId: addDays(today, -1), runs: 9, sumIQ: 700, perfects: 1, firstTracksTotal: 31, onboarded: q.get('onb') !== '1' } },
+    me: anon ? { loggedIn: false, stats: { streak: 0, bestStreak: 0, lastDayId: '', runs: 0, sumIQ: 0, perfects: 0, firstTracksTotal: 0, onboarded: false }, history: [] }
+      : { loggedIn: true, username: 'you', stats: { streak: myRun ? 4 : 3, bestStreak: 6, lastDayId: addDays(today, -1), runs: 9, sumIQ: 700, perfects: 1, firstTracksTotal: 31, onboarded: q.get('onb') !== '1' },
+        history: Array.from({ length: 7 }, (_, k) => ({ dayId: addDays(today, k - 6), iq: k === 6 ? (myRun ? myRun.iq : null) : k === 1 ? null : k === 3 ? 100 : 60 + k * 5 })) },
     top: sorted, serverNow: Date.now(), nextDayAt: nextDayAt(Date.now()),
   };
   if (myRun) res.me.run = myRun;
@@ -105,6 +106,7 @@ window.fetch = async (input: RequestInfo | URL, initArg?: RequestInit) => {
   if (path === '/api/subscribe' || path === '/api/onboarded') return json({ ok: true });
   if (path === '/api/leaderboard') {
     if (url.includes('streaks')) return json({ rows: NAMES.slice(0, 6).map((u, i) => ({ rank: i + 1, u, streak: 9 - i })) });
+    if (url.includes('week')) return json({ rows: NAMES.slice(0, 6).map((u, i) => ({ rank: i + 1, u, week: 640 - i * 55, ...(i === 2 ? { me: true } : {}) })) });
     const rows = [...lb].sort((a, b) => b.iq - a.iq || b.score - a.score).slice(0, 10).map((r, i) => ({ ...r, rank: i + 1, line: myRun ? r.line : undefined }));
     return json({ rows });
   }

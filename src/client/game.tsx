@@ -6,7 +6,7 @@ import type { PointerEvent, RefObject } from 'react';
 import { createRoot } from 'react-dom/client';
 import { navigateTo, showLoginPrompt } from '@devvit/web/client';
 import type { ArchiveDay, DayMeta, LbRow, RecentLine, RunError, RunResult } from '../shared/api.ts';
-import { CONDITION_LABEL } from '../shared/daily.ts';
+import { addDays, CONDITION_LABEL, conditionFor } from '../shared/daily.ts';
 import { decodeLine } from '../shared/encoding.ts';
 import { f100For, iqLabel, lineIQ, scoreLine, tiersFor } from '../shared/rules.ts';
 import { solve } from '../shared/solver.ts';
@@ -14,7 +14,7 @@ import type { Tier } from '../shared/types.ts';
 import { api, runError } from './lib/api.ts';
 import * as audio from './lib/audio.ts';
 import {
-  countdown, fmt, freshPct, groovesFrom, haptic, initials, lsGet, lsSet, mountainFor, postDay, postUrl, prefersReducedMotion, todayId,
+  countdown, fmt, freshPct, sinceYou, groovesFrom, haptic, initials, lsGet, lsSet, mountainFor, postDay, postUrl, prefersReducedMotion, todayId,
 } from './lib/game.ts';
 import { gates, nearCliff, nearestGate, popStep, stateOf, tryStep } from './lib/planner.ts';
 import { useDay } from './lib/useDay.ts';
@@ -22,7 +22,7 @@ import type { Animate } from './lib/useDay.ts';
 import type { Stage } from './render/stage.ts';
 import { TIER_COLORS } from './render/palette.ts';
 import { MountainCanvas } from './ui/MountainCanvas.tsx';
-import { CountUp, Icon, StreakDots } from './ui/bits.tsx';
+import { CountUp, Icon, WeekChain } from './ui/bits.tsx';
 import { ArchiveSheet, HelpSheet, LeaderboardSheet } from './ui/Sheets.tsx';
 
 type Practice = { day: DayMeta; tracks: number[]; riders: number; recent: RecentLine[] };
@@ -38,6 +38,11 @@ type ResultView = {
   rank: number;
   riders: number;
   streak: number;
+  week: number;
+  weekRank: number;
+  riderNo: number;
+  encoded: string;
+  rowTiers: string;
   shared?: 'user' | 'app' | undefined;
 };
 type SheetKind = 'lb' | 'archive' | 'help' | null;
@@ -80,6 +85,7 @@ function fromRun(r: RunResult, w: number, h: number): ResultView {
     bestLine: decodeLine(r.bestLine, w, h) ?? [],
     iq: r.iq, score: r.score, freshPct: r.freshPct, firstTracks: r.firstTracks, ridersBefore: r.ridersBefore,
     rank: r.rank, riders: r.riders, streak: r.streak, shared: r.shared,
+    week: r.week, weekRank: r.weekRank, riderNo: r.riderNo, encoded: r.line, rowTiers: r.rowTiers,
   };
 }
 
@@ -369,6 +375,7 @@ function Game() {
       setResult({
         practice: true, line, bestLine: bestCols, iq: localIQ, score: mine.score, freshPct: mine.freshPct, firstTracks: mine.firstTracks,
         ridersBefore: practice?.riders ?? 0, rank: 0, riders: practice?.riders ?? 0, streak: 0,
+        week: 0, weekRank: 0, riderNo: 0, encoded: '', rowTiers: '',
       });
       setPhase('result');
       return;
@@ -377,7 +384,13 @@ function Game() {
     if ('ok' in res) {
       void api.onboarded().catch(() => undefined);
       setResult(fromRun(res.ok, m.w, m.h));
-      day.patch((i) => ({ ...i, me: { ...i.me, run: res.ok, stats: { ...i.me.stats, streak: res.ok.streak, onboarded: true } } }));
+      day.patch((i) => ({
+        ...i,
+        me: {
+          ...i.me, run: res.ok, stats: { ...i.me.stats, streak: res.ok.streak, onboarded: true },
+          history: i.me.history.map((d) => (d.dayId === i.day.dayId ? { ...d, iq: res.ok.iq } : d)),
+        },
+      }));
       setPhase('result');
     } else if (res.err.error === 'exists' && res.err.run) {
       setResult(fromRun(res.err.run, m.w, m.h));
@@ -494,6 +507,7 @@ function Game() {
   const name = meta?.name ?? m?.name ?? '';
   const dayNumber = meta?.dayNumber ?? pd?.dayNumber ?? 0;
   const complete = Boolean(m && cols.length === m.h);
+  const since = result && !result.practice && init?.isToday && m ? sinceYou(m, init.tracks, init.riders, { line: result.encoded, rowTiers: result.rowTiers, riderNo: result.riderNo }) : null;
   const tickerOn = !isPractice && day.ticker && (init?.riders ?? 0) >= 3 && Date.now() - day.ticker.ts < 6000;
 
   return (
@@ -594,7 +608,7 @@ function Game() {
               {!result.practice && result.ridersBefore === 0 ? <span className="result-badge">First chair</span> : null}
               {result.firstTracks > 0 ? <span className="label" style={{ color: 'var(--stash)' }}>You were first on {result.firstTracks} cell{result.firstTracks === 1 ? '' : 's'}</span> : null}
               {!result.practice ? (
-                <span className="result-streak"><StreakDots streak={result.streak} /> {result.streak}-day streak</span>
+                <span className="result-streak"><WeekChain history={init?.me.history ?? []} /> {result.streak}-day streak</span>
               ) : null}
             </div>
           </div>
@@ -604,6 +618,13 @@ function Game() {
             <div className="stat"><span className="label">First tracks</span><span className="stat-v num">{result.firstTracks}</span></div>
             <div className="stat"><span className="label">{result.practice ? 'Riders' : 'Rank'}</span><span className="stat-v num">{result.practice ? fmt(result.riders) : `#${result.rank}`}<span className="label" style={{ marginLeft: 4 }}>{result.practice ? '' : `of ${fmt(result.riders)}`}</span></span></div>
           </div>
+          {since ? (
+            <p className={`hook${since.after === 0 ? ' cool' : ''}`}>
+              {since.after === 0
+                ? 'Nobody has dropped since you. Your line is still the freshest on the hill.'
+                : `Since you dropped: ${fmt(since.after)} rider${since.after === 1 ? '' : 's'}.${since.firsts ? ` ${since.held} of your ${since.firsts} first tracks still untouched.` : ''}`}
+            </p>
+          ) : null}
           <div className="switch-row">
             <p>{ghost ? 'This was open when you dropped in.' : 'The best line still open when you dropped in.'}</p>
             <button className="switch" role="switch" aria-checked={ghost} aria-label="Show the best line" onClick={() => setGhost((g) => !g)} />
@@ -626,7 +647,9 @@ function Game() {
               </div>
             </>
           )}
-          <p className="result-foot label num">New snow in {countdown((init?.nextDayAt ?? Date.now()) - Date.now())}</p>
+          <p className="result-foot label num">
+            {!result.practice && result.week ? `Week ${fmt(result.week)} · #${result.weekRank} · ` : ''}New snow {countdown((init?.nextDayAt ?? Date.now()) - Date.now())} · Next: {CONDITION_LABEL[conditionFor(addDays(todayId(), 1))]}
+          </p>
         </section>
       ) : null}
 

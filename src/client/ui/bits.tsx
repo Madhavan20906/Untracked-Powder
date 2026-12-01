@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
+import type { DayIQ } from '../../shared/api.ts';
 import { initials } from '../lib/game.ts';
 
 /** FIRST TRACKS with two ski grooves carving under the letters. */
@@ -57,14 +58,21 @@ export function Icon({ name }: { name: keyof typeof paths | string }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true">{paths[name]}</svg>;
 }
 
-/** Snowflake chain for the week's streak (7 dots, filled = ridden). */
-export function StreakDots({ streak }: { streak: number }) {
-  const filled = Math.min(7, streak);
+/** The last 7 days as a chain: ridden = ice, perfect = gold, today unridden = open. */
+export function WeekChain({ history }: { history: DayIQ[] }) {
+  const ridden = history.filter((d) => d.iq !== null).length;
   return (
-    <span style={{ display: 'inline-flex', gap: 4 }} aria-label={`${streak}-day streak`}>
-      {Array.from({ length: 7 }, (_, i) => (
-        <span key={i} style={{ width: 8, height: 8, borderRadius: 2, transform: 'rotate(45deg)', background: i < filled ? '#BFE3FF' : '#2C4468' }} />
-      ))}
+    <span className="week-chain" role="img" aria-label={`Rode ${ridden} of the last 7 days`}>
+      {history.map((d, i) => {
+        const wd = 'SMTWTFS'[new Date(`${d.dayId}T00:00:00Z`).getUTCDay()];
+        const cls = d.iq === null ? (i === history.length - 1 ? 'open' : 'miss') : d.iq >= 100 ? 'gold' : 'on';
+        return (
+          <span key={d.dayId} className={`wc-day ${cls}`} title={d.iq === null ? d.dayId : `${d.dayId}: ${d.iq} IQ`}>
+            <span className="wc-gem" />
+            <span className="wc-wd">{wd}</span>
+          </span>
+        );
+      })}
     </span>
   );
 }

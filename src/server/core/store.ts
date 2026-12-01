@@ -1,6 +1,8 @@
 import { redis } from '@devvit/web/server';
 import type { DayMeta, RecentLine, RunRecord, UserStats } from '../../shared/api.ts';
 import { EMPTY_STATS } from '../../shared/api.ts';
+import type { DayIQ } from '../../shared/api.ts';
+import { addDays, dayIdFor } from '../../shared/daily.ts';
 import type { Condition } from '../../shared/types.ts';
 
 export const K = {
@@ -17,6 +19,8 @@ export const K = {
   refill: (d: string) => `ft:day:${d}:refill`,
   post: (p: string) => `ft:post:${p}`,
   user: (u: string) => `ft:user:${u}`,
+  hist: (u: string) => `ft:user:${u}:hist`,
+  week: (w: string) => `ft:week:${w}`,
   rate: (u: string, a: string) => `ft:rl:${u}:${a}`,
 };
 
@@ -61,8 +65,12 @@ export async function getRun(dayId: string, userId: string): Promise<RunRecord |
 
 export async function getStats(userId: string): Promise<UserStats> {
   const raw = await redis.hGetAll(K.user(userId));
+  const today = dayIdFor(Date.now());
+  const last = raw['lastDayId'] ?? '';
+  // a streak only counts while it's alive: ridden today or yesterday
+  const alive = last === today || last === addDays(today, -1);
   return {
-    streak: Number(raw['streak'] ?? 0),
+    streak: alive ? Number(raw['streak'] ?? 0) : 0,
     bestStreak: Number(raw['bestStreak'] ?? 0),
     lastDayId: raw['lastDayId'] ?? '',
     runs: Number(raw['runs'] ?? 0),
@@ -71,6 +79,13 @@ export async function getStats(userId: string): Promise<UserStats> {
     firstTracksTotal: Number(raw['firstTracksTotal'] ?? 0),
     onboarded: raw['onboarded'] === '1',
   } satisfies UserStats;
+}
+
+/** The 7 days ending today, oldest first. */
+export async function getHistory(userId: string, today: string): Promise<DayIQ[]> {
+  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+  const vals = await redis.hMGet(K.hist(userId), days);
+  return days.map((dayId, i) => ({ dayId, iq: vals[i] ? Number(vals[i]) : null }));
 }
 
 export const emptyStats = (): UserStats => ({ ...EMPTY_STATS });
