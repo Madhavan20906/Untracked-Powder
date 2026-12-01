@@ -91,9 +91,13 @@ export const EMPTY_STATS: UserStats = {
   streak: 0, bestStreak: 0, lastDayId: '', runs: 0, sumIQ: 0, perfects: 0, freshCutsTotal: 0, onboarded: false,
 };
 
-/** Spoiler-free share card: one emoji per row, quality not route. */
-export function shareCard(dayNumber: number, name: string, r: Pick<RunRecord, 'iq' | 'score' | 'freshCuts' | 'rowTiers'>): string {
+/**
+ * Spoiler-free share card: one emoji per row, quality not route.
+ * Blank lines between parts (Reddit markdown joins single newlines). The rider's name is always
+ * included because unapproved apps post runAs: 'USER' comments from the app account.
+ */
+export function shareCard(dayNumber: number, name: string, username: string, r: Pick<RunRecord, 'iq' | 'score' | 'freshCuts' | 'rowTiers'>): string {
   const em: Record<string, string> = { '0': '✨', '1': '❄️', '2': '🌫️', '3': '🟫', j: '🪂' };
   const row = [...r.rowTiers].map((t) => em[t] ?? '').join('') + '🏁';
-  return `Untracked #${dayNumber} · ${name}\nLine IQ ${r.iq} · ${r.score.toLocaleString('en-US')} pts · ${r.freshCuts} fresh cuts\n${row}`;
+  return `**u/${username}** rode Untracked #${dayNumber} · ${name}\n\nLine IQ ${r.iq} · ${r.score.toLocaleString('en-US')} pts · ${r.freshCuts} fresh cuts\n\n${row}`;
 }

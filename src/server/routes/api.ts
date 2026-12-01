@@ -207,7 +207,7 @@ api.post('/share', async (c) => {
   if (!run) return c.json({ error: 'norun' }, 400);
   if (run.shared) return c.json({ mode: run.shared, already: true });
   if (!(await rateOk(userId, 'share', 10))) return c.json({ error: 'slow' }, 429);
-  const card = shareCard(day.dayNumber, day.name, run);
+  const card = shareCard(day.dayNumber, day.name, username, run);
   let mode: 'user' | 'app' = 'user';
   try {
     await reddit.submitComment({ id: day.postId as `t3_${string}`, text: card, runAs: 'USER' });
@@ -215,7 +215,7 @@ api.post('/share', async (c) => {
     console.error('[ft] share as user failed, falling back to app', err);
     mode = 'app';
     try {
-      await reddit.submitComment({ id: day.postId as `t3_${string}`, text: `u/${username} rode it:\n\n${card}` });
+      await reddit.submitComment({ id: day.postId as `t3_${string}`, text: card });
     } catch (err2) {
       console.error('[ft] share as app failed', err2);
       return c.json({ error: 'busy' }, 500);

@@ -4,7 +4,7 @@ import './styles/app.css';
 import { StrictMode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent, RefObject } from 'react';
 import { createRoot } from 'react-dom/client';
-import { canRunAsUser, navigateTo, showLoginPrompt } from '@devvit/web/client';
+import { canRunAsUser, context, navigateTo, showLoginPrompt } from '@devvit/web/client';
 import type { ArchiveDay, DayMeta, LbRow, RecentLine, RunError, RunResult } from '../shared/api.ts';
 import { addDays, CONDITION_LABEL, conditionFor } from '../shared/daily.ts';
 import { decodeLine } from '../shared/encoding.ts';
@@ -457,17 +457,19 @@ function Game() {
     }
   };
   const subscribe = async (e: MouseEvent) => {
-    if (!(await consent(e))) {
-      say('Allow Untracked to join for you, then tap again.');
-      return;
-    }
+    await consent(e);
     try {
       const r = await api.subscribe();
-      setSubscribed(true);
-      say(r.ok ? 'You’re on the patrol. See you on tomorrow’s snow.' : 'Couldn’t join right now. Use Join on the subreddit.');
-    } catch {
-      say('Couldn’t join right now. Use Join on the subreddit.');
-    }
+      if (r.ok) {
+        setSubscribed(true);
+        say('You’re on the patrol. See you on tomorrow’s snow.');
+        return;
+      }
+    } catch { /* falls through to Reddit's own Join button */ }
+    // subscribing as the user needs an approved app; the subreddit's native Join always works
+    const sub = context?.subredditName;
+    if (sub) navigateTo(`https://www.reddit.com/r/${sub}/`);
+    setSubscribed(true);
   };
   const pickRider = (row: LbRow) => {
     if (!m || !row.line) return;
