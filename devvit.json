@@ -61,14 +61,6 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-today"
-      },
-      {
-        "label": "Untracked: reset my run (playtest)",
-        "description": "Dev only: removes your run on this post",
-        "location": "post",
-        "postFilter": "currentApp",
-        "forUserType": "moderator",
-        "endpoint": "/internal/menu/dev-reset"
       }
     ]
   },
