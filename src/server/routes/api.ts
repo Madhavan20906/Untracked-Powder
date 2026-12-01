@@ -9,6 +9,7 @@ import { addDays, dayIdFor, nextDayAt, weekIdFor } from '../../shared/daily.ts';
 import { encodeLine, parseCols } from '../../shared/encoding.ts';
 import { buildMountain } from '../../shared/generator.ts';
 import { f100For, isCompleteLine, lineIQ, scoreLine, tiersFor } from '../../shared/rules.ts';
+import { rankFor } from '../../shared/progress.ts';
 import { solve } from '../../shared/solver.ts';
 import { CLIFF } from '../../shared/types.ts';
 import { ensureDay } from '../core/days.ts';
@@ -191,7 +192,9 @@ async function bumpStats(userId: string, dayId: string, r: RunRecord): Promise<U
 async function setFlair(username: string, s: UserStats): Promise<void> {
   try {
     if ((await settings.get<boolean>('streakFlair')) === false) return;
-    const text = s.perfects >= 2 ? `❄ Perfect Line ×${s.perfects}` : s.streak >= 2 ? `❄ ${s.streak}-day streak` : '❄ Untracked';
+    // flair = your patrol rank, plus the streak while it's alive
+    const rank = rankFor(s).rank.name;
+    const text = s.streak >= 2 ? `❄ ${rank} · ${s.streak}-day streak` : `❄ ${rank}`;
     await reddit.setUserFlair({ subredditName: context.subredditName, username, text, backgroundColor: '#1C2E4A', textColor: 'light' });
   } catch (err) {
     console.error('[ft] flair', err);

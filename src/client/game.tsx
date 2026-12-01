@@ -624,7 +624,7 @@ function Game() {
               {!result.practice && result.ridersBefore === 0 ? <span className="result-badge">First chair</span> : null}
               {result.freshCuts > 0 ? <span className="label" style={{ color: 'var(--stash)' }}>You were first on {result.freshCuts} cell{result.freshCuts === 1 ? '' : 's'}</span> : null}
               {!result.practice ? (
-                <span className="result-streak"><WeekChain history={init?.me.history ?? []} /> {result.streak}-day streak</span>
+                <span className="result-streak"><WeekChain history={(init?.me.history ?? []).slice(-7)} /> {result.streak}-day streak</span>
               ) : null}
             </div>
           </div>

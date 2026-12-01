@@ -81,9 +81,9 @@ export async function getStats(userId: string): Promise<UserStats> {
   } satisfies UserStats;
 }
 
-/** The 7 days ending today, oldest first. */
+/** The 14 days ending today, oldest first (7 for the chain, 14 for the skill trend). */
 export async function getHistory(userId: string, today: string): Promise<DayIQ[]> {
-  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+  const days = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13));
   const vals = await redis.hMGet(K.hist(userId), days);
   return days.map((dayId, i) => ({ dayId, iq: vals[i] ? Number(vals[i]) : null }));
 }
