@@ -7,11 +7,17 @@
       "default": {
         "entry": "inline.html",
         "height": "tall",
-        "styles": { "backgroundColor": "#0E1A2BFF", "backgroundColorDark": "#0E1A2BFF" }
+        "styles": {
+          "backgroundColor": "#0E1A2BFF",
+          "backgroundColorDark": "#0E1A2BFF"
+        }
       },
       "game": {
         "entry": "game.html",
-        "styles": { "backgroundColor": "#0E1A2BFF", "backgroundColorDark": "#0E1A2BFF" }
+        "styles": {
+          "backgroundColor": "#0E1A2BFF",
+          "backgroundColorDark": "#0E1A2BFF"
+        }
       }
     }
   },
@@ -25,7 +31,10 @@
     "reddit": {
       "enable": true,
       "scope": "user",
-      "asUser": ["SUBMIT_COMMENT", "SUBSCRIBE_TO_SUBREDDIT"]
+      "asUser": [
+        "SUBMIT_COMMENT",
+        "SUBSCRIBE_TO_SUBREDDIT"
+      ]
     }
   },
   "triggers": {
@@ -34,8 +43,14 @@
   },
   "scheduler": {
     "tasks": {
-      "new-day": { "endpoint": "/internal/scheduler/new-day", "cron": "0 0 * * *" },
-      "storm-tick": { "endpoint": "/internal/scheduler/storm-tick", "cron": "0 * * * *" }
+      "new-day": {
+        "endpoint": "/internal/scheduler/new-day",
+        "cron": "0 0 * * *"
+      },
+      "storm-tick": {
+        "endpoint": "/internal/scheduler/storm-tick",
+        "cron": "0 * * * *"
+      }
     }
   },
   "menu": {
@@ -73,5 +88,8 @@
   "scripts": {
     "dev": "vite build --watch",
     "build": "vite build"
+  },
+  "dev": {
+    "subreddit": "untracked_daily_dev"
   }
 }
