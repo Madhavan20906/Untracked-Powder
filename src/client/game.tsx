@@ -24,6 +24,7 @@ import type { Stage } from './render/stage.ts';
 import { TIER_COLORS } from './render/palette.ts';
 import { MountainCanvas } from './ui/MountainCanvas.tsx';
 import { CountUp, Icon, WeekChain } from './ui/bits.tsx';
+import { Intro } from './ui/Intro.tsx';
 import { ArchiveSheet, HelpSheet, LeaderboardSheet } from './ui/Sheets.tsx';
 
 type Practice = { day: DayMeta; tracks: number[]; riders: number; recent: RecentLine[] };
@@ -115,6 +116,7 @@ function Game() {
   const [highlight, setHighlight] = useState<{ u: string; cols: number[] } | null>(null);
   const [subscribed, setSubscribed] = useState(false);
   const [rankUp, setRankUp] = useState<string | null>(null);
+  const [intro, setIntro] = useState(false);
   const [busy, setBusy] = useState(false);
   const [rollover, setRollover] = useState<string | null>(null);
   const [onboarding, setOnboarding] = useState(false);
@@ -166,7 +168,8 @@ function Game() {
     setCursor(nearestGate(mm, Math.floor(mm.w / 2)) ?? g[0] ?? 0);
     if (init.isToday && !init.me.run && !init.me.stats.onboarded && !lsGet('ft:onb')) {
       setOnboarding(true);
-      hintOnce('gate');
+      if (lsGet('ft:intro')) hintOnce('gate');
+      else setIntro(true);
     }
   }, [init, day.m, hintOnce]);
 
@@ -179,7 +182,7 @@ function Game() {
     const s = stage.current;
     if (!s) return;
     s.line = phase === 'result' && result ? result.line : cols;
-    s.planning = phase === 'plan' && sheet === null;
+    s.planning = phase === 'plan' && sheet === null && !intro;
     s.cursorCol = cursor;
     s.ghost = phase === 'result' && ghost && result ? result.bestLine : null;
     s.highlight = highlight?.cols ?? null;
@@ -423,7 +426,7 @@ function Game() {
   // ── keyboard play
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if (sheet) return;
+      if (sheet || intro) return;
       if (phase === 'ride' && (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape')) { stage.current?.skipRide(); e.preventDefault(); return; }
       if (phase !== 'plan' || !m) return;
       const cur = colsRef.current;
@@ -441,7 +444,7 @@ function Game() {
     };
     window.addEventListener('keydown', on);
     return () => window.removeEventListener('keydown', on);
-  }, [phase, m, sheet, cursor, step, undo, drop]);
+  }, [phase, m, sheet, intro, cursor, step, undo, drop]);
 
   // ── result actions
   /** Asks for the player's consent to act as them (Devvit shows the prompt); never throws. */
@@ -574,7 +577,7 @@ function Game() {
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <span className="chip num">#{dayNumber} · {CONDITION_LABEL[condition]}</span>
             {isPractice ? <span className="chip" style={{ background: 'var(--lodge)', color: 'var(--night)' }}>Practice · not ranked</span> : null}
-            {!isPractice && init?.nextStormAt ? <span className="chip num">Refill in {countdown(init.nextStormAt - Date.now())}</span> : null}
+            {!isPractice && init?.nextStormAt ? <span className="chip num">Refill in {countdown((Math.floor(Date.now() / 3_600_000) + 1) * 3_600_000 - Date.now())}</span> : null}
           </div>
         </div>
         <div className="hud-actions">
@@ -723,6 +726,15 @@ function Game() {
         </aside>
       ) : null}
 
+      {intro ? (
+        <Intro
+          onDone={() => {
+            setIntro(false);
+            lsSet('ft:intro', '1');
+            hintOnce('gate');
+          }}
+        />
+      ) : null}
       {hint ? <div className="hint" role="status" style={{ bottom: bottomH + 16 }}>{hint}</div> : null}
       {tickerOn && day.ticker && !hint && phase === 'plan' ? (
         <div className="ticker num" style={{ bottom: bottomH + 14 }}>u/{day.ticker.u} dropped in · {day.ticker.iq} IQ</div>
