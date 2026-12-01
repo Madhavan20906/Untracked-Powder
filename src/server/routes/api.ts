@@ -191,7 +191,7 @@ async function bumpStats(userId: string, dayId: string, r: RunRecord): Promise<U
 async function setFlair(username: string, s: UserStats): Promise<void> {
   try {
     if ((await settings.get<boolean>('streakFlair')) === false) return;
-    const text = s.perfects >= 2 ? `❄ Perfect Line ×${s.perfects}` : s.streak >= 2 ? `❄ ${s.streak}-day streak` : '❄ Powderline';
+    const text = s.perfects >= 2 ? `❄ Perfect Line ×${s.perfects}` : s.streak >= 2 ? `❄ ${s.streak}-day streak` : '❄ Untracked';
     await reddit.setUserFlair({ subredditName: context.subredditName, username, text, backgroundColor: '#1C2E4A', textColor: 'light' });
   } catch (err) {
     console.error('[ft] flair', err);

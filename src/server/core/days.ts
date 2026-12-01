@@ -31,7 +31,7 @@ export async function ensureDay(dayId: string): Promise<DayMeta | null> {
     const winner = await lineOfTheDay(yesterday);
     const signName = winner ? `u/${winner.u}'s Drop` : 'Unclaimed';
     const postData: FtPostData = { dayId, attempt: mountain.attempt, dayNumber, signName };
-    const title = `Powderline #${dayNumber} · ${mountain.name} · ${CONDITION_LABEL[mountain.condition]}`;
+    const title = `Untracked #${dayNumber} · ${mountain.name} · ${CONDITION_LABEL[mountain.condition]}`;
     const post = await reddit.submitCustomPost({
       subredditName: context.subredditName,
       title,

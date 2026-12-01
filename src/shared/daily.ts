@@ -1,6 +1,6 @@
 import type { Condition } from './types.ts';
 
-export const APP_SALT = 'powderline/v1';
+export const APP_SALT = 'untracked/v1';
 const DAY_MS = 86_400_000;
 
 /** UTC calendar day, e.g. "2026-12-01". */

@@ -95,5 +95,5 @@ export const EMPTY_STATS: UserStats = {
 export function shareCard(dayNumber: number, name: string, r: Pick<RunRecord, 'iq' | 'score' | 'freshCuts' | 'rowTiers'>): string {
   const em: Record<string, string> = { '0': '✨', '1': '❄️', '2': '🌫️', '3': '🟫', j: '🪂' };
   const row = [...r.rowTiers].map((t) => em[t] ?? '').join('') + '🏁';
-  return `Powderline #${dayNumber} · ${name}\nLine IQ ${r.iq} · ${r.score.toLocaleString('en-US')} pts · ${r.freshCuts} fresh cuts\n${row}`;
+  return `Untracked #${dayNumber} · ${name}\nLine IQ ${r.iq} · ${r.score.toLocaleString('en-US')} pts · ${r.freshCuts} fresh cuts\n${row}`;
 }

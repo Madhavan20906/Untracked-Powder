@@ -3,14 +3,14 @@ import { useEffect, useRef, useState } from 'react';
 import type { DayIQ } from '../../shared/api.ts';
 import { initials } from '../lib/game.ts';
 
-/** POWDERLINE with two ski grooves carving under the letters. */
+/** UNTRACKED with two ski grooves carving under the letters. */
 export function Wordmark({ size = 22, tone = 'light' }: { size?: number; tone?: 'light' | 'dark' }) {
   const fill = tone === 'light' ? '#F5F8FC' : '#0E1A2B';
   const w = size * 5.75;
   return (
-    <svg width={w} height={size * 1.44} viewBox="0 0 143 36" role="img" aria-label="Powderline">
+    <svg width={w} height={size * 1.44} viewBox="0 0 143 36" role="img" aria-label="Untracked">
       <text x="0" y="24" fill={fill} style={{ font: '900 28px "Big Shoulders Display", Impact, sans-serif', letterSpacing: '0.5px' }}>
-        POWDERLINE
+        UNTRACKED
       </text>
       <path d="M2 30 C 36 27, 62 34, 92 30 S 132 28, 141 27" stroke="#FF5A1F" strokeWidth="1.6" fill="none" strokeLinecap="round" />
       <path d="M2 33.5 C 36 30.5, 62 37.5, 92 33.5 S 132 31.5, 141 30.5" stroke="#FF5A1F" strokeWidth="1.6" fill="none" strokeLinecap="round" />

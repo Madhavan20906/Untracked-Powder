@@ -55,7 +55,7 @@ internal.post('/menu/dev-reset', async (c) => {
   if (!DEV_MODE) return c.json({ showToast: 'Disabled.' });
   const userId = context.userId;
   const postId = context.postId;
-  if (!userId || !postId) return c.json({ showToast: 'Open this on a Powderline post.' });
+  if (!userId || !postId) return c.json({ showToast: 'Open this on a Untracked post.' });
   const dayId = await redis.get(K.post(postId));
   const meta = dayId ? await getMeta(dayId) : null;
   const run = dayId ? await getRun(dayId, userId) : null;
