@@ -476,10 +476,12 @@ export class Stage {
       const nc = c + dc;
       const jump = m.kind[(r + 1) * m.w + nc] === CLIFF;
       ctx.strokeStyle = jump ? rgba(P.lodge, 0.9) : `rgba(255, 90, 31, ${0.35 + 0.35 * pulse})`;
-      ctx.lineWidth = jump ? 2.5 : 1.8;
+      ctx.lineWidth = jump ? 3 : 2.4;
       ctx.beginPath();
-      ctx.ellipse(cx(L, nc), cy(L, r + 1), L.cw * 0.22, L.ch * 0.22, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx(L, nc), cy(L, r + 1), L.cw * 0.3, L.ch * 0.3, 0, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.fillStyle = jump ? rgba(P.lodge, 0.18) : rgba(P.patrol, 0.1 + 0.08 * pulse);
+      ctx.fill();
     }
     // end marker
     ctx.fillStyle = P.patrol;

@@ -78,7 +78,10 @@ export function renderTracks(m: Mountain, L: Layout, dpr: number, tiers: readonl
       const x = L.x0 + c * cw, y = L.y0 + r * ch;
       if (t === 0) {
         // fresh: a few sparkle points
-        for (let s = 0; s < 2; s++) sparkle(ctx, x + cw * (0.2 + rng() * 0.6), y + ch * (0.2 + rng() * 0.6), 1.6 + rng() * 1.4, 0.75);
+        // one quiet sparkle per fresh cell (two read as noise on phones)
+        const sx = x + cw * (0.2 + rng() * 0.6), sy = y + ch * (0.2 + rng() * 0.6), sr = 1.4 + rng() * 1.1;
+        rng(); rng(); rng();
+        sparkle(ctx, sx, sy, sr, 0.6);
         continue;
       }
       // texture per tier (colour-blind safe): soft = nothing extra, chopped = crosshatch, tracked out = corduroy

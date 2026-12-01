@@ -217,7 +217,9 @@ export function renderTerrain(m: Mountain, L: Layout, dpr: number, signName: str
   for (let i = 0; i < L.W * L.H * 0.9; i++) {
     const x = left + rng() * (right - left), y = top + rng() * (bot - top);
     const len = cw * (0.15 + rng() * 0.22);
-    ctx.strokeStyle = `rgba(110, 138, 176, ${0.06 + rng() * 0.06})`;
+    const a = 0.05 + rng() * 0.05;
+    if (i % 3) continue; // sparse texture: readability on small screens beats decoration
+    ctx.strokeStyle = `rgba(110, 138, 176, ${a})`;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(x, y);
