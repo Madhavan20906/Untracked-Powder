@@ -507,6 +507,18 @@ function Game() {
       say('That trail map is missing. Try another day.');
     }
   };
+  /** After the one scored run: keep playing today's mountain without leaving tracks. */
+  const practiceToday = () => {
+    if (!init) return;
+    setSheet(null);
+    setPractice({ day: init.day, tracks: init.tracks, riders: init.riders, recent: init.recent });
+    setCols([]);
+    setResult(null);
+    setGhost(false);
+    setHighlight(null);
+    stage.current?.endRide();
+    setPhase('plan');
+  };
   const leavePractice = () => {
     setPractice(null);
     setCols([]);
@@ -729,7 +741,7 @@ function Game() {
       ) : null}
 
       {sheet === 'lb' ? <LeaderboardSheet onClose={() => setSheet(null)} onPick={pickRider} rode={Boolean(init?.me.run)} isToday={Boolean(init?.isToday)} /> : null}
-      {sheet === 'archive' ? <ArchiveSheet onClose={() => setSheet(null)} onPick={(d) => void pickArchive(d)} today={todayId()} /> : null}
+      {sheet === 'archive' ? <ArchiveSheet onClose={() => setSheet(null)} onPick={(d) => void pickArchive(d)} today={todayId()} onToday={init?.isToday && init.me.run ? practiceToday : undefined} /> : null}
       {sheet === 'help' ? <HelpSheet onClose={() => setSheet(null)} /> : null}
       <span className="sr-only" aria-live="polite">{phase === 'plan' && proj ? `Projected ${proj.score} points, ${cols.length} of ${m?.h ?? 0} rows.` : ''}</span>
     </main>

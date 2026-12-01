@@ -72,14 +72,20 @@ export function LeaderboardSheet({ onClose, onPick, rode, isToday }: { onClose: 
   );
 }
 
-export function ArchiveSheet({ onClose, onPick, today }: { onClose: () => void; onPick: (d: ArchiveDay) => void; today: string }) {
+export function ArchiveSheet({ onClose, onPick, today, onToday }: { onClose: () => void; onPick: (d: ArchiveDay) => void; today: string; onToday?: (() => void) | undefined }) {
   const [days, setDays] = useState<ArchiveDay[] | null>(null);
   useEffect(() => {
     api.archive().then((r) => setDays(r.days.filter((d) => d.dayId !== today))).catch(() => setDays([]));
   }, [today]);
   return (
     <Sheet title="Past mountains" onClose={onClose}>
-      <p className="label" style={{ margin: '0 4px 8px' }}>Practice runs score against each day’s final tracks. Not ranked.</p>
+      <p className="label" style={{ margin: '0 4px 8px' }}>Practice runs score against each day’s tracks. Not ranked, and they leave no tracks.</p>
+      {onToday ? (
+        <button className="row-btn lb-row" onClick={onToday} style={{ gridTemplateColumns: '1fr auto', marginBottom: 6, background: 'var(--night)' }}>
+          <span className="who">Today’s mountain<span className="sub" style={{ display: 'block' }}>Keep trying lines on the snow as it is right now</span></span>
+          <span className="val">→</span>
+        </button>
+      ) : null}
       {days === null ? <p className="empty">Digging out the trail maps…</p> : days.length === 0 ? (
         <p className="empty">Nothing in the archive yet. Yesterday’s mountain lands here tomorrow.</p>
       ) : (
