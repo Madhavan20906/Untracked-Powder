@@ -9,6 +9,7 @@ import type { ArchiveDay, DayMeta, LbRow, RecentLine, RunError, RunResult } from
 import { addDays, CONDITION_LABEL, conditionFor } from '../shared/daily.ts';
 import { decodeLine } from '../shared/encoding.ts';
 import { f100For, iqLabel, lineIQ, scoreLine, tiersFor } from '../shared/rules.ts';
+import { iqTrend, needText, rankFor } from '../shared/progress.ts';
 import { solve } from '../shared/solver.ts';
 import type { Tier } from '../shared/types.ts';
 import { api, runError } from './lib/api.ts';
@@ -113,6 +114,7 @@ function Game() {
   const [ghost, setGhost] = useState(false);
   const [highlight, setHighlight] = useState<{ u: string; cols: number[] } | null>(null);
   const [subscribed, setSubscribed] = useState(false);
+  const [rankUp, setRankUp] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [rollover, setRollover] = useState<string | null>(null);
   const [onboarding, setOnboarding] = useState(false);
@@ -384,10 +386,21 @@ function Game() {
     if ('ok' in res) {
       void api.onboarded().catch(() => undefined);
       setResult(fromRun(res.ok, m.w, m.h));
+      const before = init?.me.stats;
+      if (before) {
+        const after = { runs: before.runs + 1, freshCutsTotal: before.freshCutsTotal + res.ok.freshCuts, perfects: before.perfects + (res.ok.iq >= 100 ? 1 : 0) };
+        const was = rankFor(before), now = rankFor(after);
+        setRankUp(now.index > was.index ? now.rank.name : null);
+      }
       day.patch((i) => ({
         ...i,
         me: {
-          ...i.me, run: res.ok, stats: { ...i.me.stats, streak: res.ok.streak, onboarded: true },
+          ...i.me,
+          run: res.ok,
+          stats: {
+            ...i.me.stats, streak: res.ok.streak, onboarded: true, runs: i.me.stats.runs + 1,
+            freshCutsTotal: i.me.stats.freshCutsTotal + res.ok.freshCuts, perfects: i.me.stats.perfects + (res.ok.iq >= 100 ? 1 : 0),
+          },
           history: i.me.history.map((d) => (d.dayId === i.day.dayId ? { ...d, iq: res.ok.iq } : d)),
         },
       }));
@@ -524,6 +537,8 @@ function Game() {
   const dayNumber = meta?.dayNumber ?? pd?.dayNumber ?? 0;
   const complete = Boolean(m && cols.length === m.h);
   const since = result && !result.practice && init?.isToday && m ? sinceYou(m, init.tracks, init.riders, { line: result.encoded, rowTiers: result.rowTiers, riderNo: result.riderNo }) : null;
+  const patrol = rankFor(init?.me.stats ?? { runs: 0, freshCutsTotal: 0, perfects: 0 });
+  const trend = iqTrend(init?.me.history ?? []);
   const tickerOn = !isPractice && day.ticker && (init?.riders ?? 0) >= 3 && Date.now() - day.ticker.ts < 6000;
 
   return (
@@ -621,6 +636,7 @@ function Game() {
               <span className="label" style={{ color: 'var(--snow)' }}>Line IQ</span>
             </div>
             <div className="result-badges">
+              {!result.practice && rankUp ? <span className="result-badge">Rank up: {rankUp}</span> : null}
               {!result.practice && result.ridersBefore === 0 ? <span className="result-badge">First chair</span> : null}
               {result.freshCuts > 0 ? <span className="label" style={{ color: 'var(--stash)' }}>You were first on {result.freshCuts} cell{result.freshCuts === 1 ? '' : 's'}</span> : null}
               {!result.practice ? (
@@ -634,6 +650,17 @@ function Game() {
             <div className="stat"><span className="label">Fresh cuts</span><span className="stat-v num">{result.freshCuts}</span></div>
             <div className="stat"><span className="label">{result.practice ? 'Riders' : 'Rank'}</span><span className="stat-v num">{result.practice ? fmt(result.riders) : `#${result.rank}`}<span className="label" style={{ marginLeft: 4 }}>{result.practice ? '' : `of ${fmt(result.riders)}`}</span></span></div>
           </div>
+          {!result.practice && init?.me.loggedIn ? (
+            <div className="progress-row">
+              <span className="rank-chip">{patrol.rank.name}</span>
+              <span className="label progress-next">{patrol.next ? `${patrol.next.name}: ${needText(patrol.need)}` : 'Top of the mountain'}</span>
+              {trend ? (
+                <span className="label num progress-trend">
+                  Avg {trend.avg}{trend.delta !== null && trend.delta !== 0 ? <b className={trend.delta > 0 ? 'up' : 'down'}> {trend.delta > 0 ? '▲' : '▼'}{Math.abs(trend.delta)}</b> : null}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
           {since ? (
             <p className={`hook${since.after === 0 ? ' cool' : ''}`}>
               {since.after === 0

@@ -80,7 +80,7 @@ function init(): InitResponse {
     day: meta, isToday: !closed, tracks: [...tracks], riders, recent: recent.slice(-150),
     me: anon ? { loggedIn: false, stats: { streak: 0, bestStreak: 0, lastDayId: '', runs: 0, sumIQ: 0, perfects: 0, freshCutsTotal: 0, onboarded: false }, history: [] }
       : { loggedIn: true, username: 'you', stats: { streak: myRun ? 4 : 3, bestStreak: 6, lastDayId: addDays(today, -1), runs: 9, sumIQ: 700, perfects: 1, freshCutsTotal: 31, onboarded: q.get('onb') !== '1' },
-        history: Array.from({ length: 7 }, (_, k) => ({ dayId: addDays(today, k - 6), iq: k === 6 ? (myRun ? myRun.iq : null) : k === 1 ? null : k === 3 ? 100 : 60 + k * 5 })) },
+        history: Array.from({ length: 14 }, (_, k) => ({ dayId: addDays(today, k - 13), iq: k === 13 ? (myRun ? myRun.iq : null) : k === 8 ? null : k === 10 ? 100 : k < 7 ? 66 + k : 74 + k })) },
     top: sorted, serverNow: Date.now(), nextDayAt: nextDayAt(Date.now()),
   };
   if (myRun) res.me.run = myRun;

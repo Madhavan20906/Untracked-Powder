@@ -124,3 +124,12 @@
 @keyframes breathe { from { opacity: 0.45; } to { opacity: 1; } }
 .hook { margin: 0; font: 600 14px/1.25 var(--ui); color: var(--lodge); }
 .hook.cool { color: var(--stash); }
+
+/* long-term progression: rank + skill trend */
+.progress-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.rank-chip { flex: none; background: var(--glacier); color: var(--night); border-radius: 8px; padding: 5px 8px; font: 700 12px/1 var(--cond); letter-spacing: 0.1em; text-transform: uppercase; }
+.progress-next { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--snow); letter-spacing: 0.04em; }
+.progress-trend { flex: none; color: var(--snow); letter-spacing: 0.04em; }
+.progress-trend .up { color: var(--stash); }
+.progress-trend .down { color: var(--muted); }
+.result-iq .big { font-size: 84px; }
