@@ -5,3 +5,4 @@ export const navigateTo = (url: string) => console.log('[preview] navigateTo', u
 export const showLoginPrompt = () => console.log('[preview] showLoginPrompt');
 export const connectRealtime = () => ({ disconnect: async () => undefined });
 export const disconnectRealtime = () => undefined;
+export const canRunAsUser = async (_e: Event) => true;

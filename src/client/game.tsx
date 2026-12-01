@@ -4,7 +4,7 @@ import './styles/app.css';
 import { StrictMode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent, RefObject } from 'react';
 import { createRoot } from 'react-dom/client';
-import { navigateTo, showLoginPrompt } from '@devvit/web/client';
+import { canRunAsUser, navigateTo, showLoginPrompt } from '@devvit/web/client';
 import type { ArchiveDay, DayMeta, LbRow, RecentLine, RunError, RunResult } from '../shared/api.ts';
 import { addDays, CONDITION_LABEL, conditionFor } from '../shared/daily.ts';
 import { decodeLine } from '../shared/encoding.ts';
@@ -431,10 +431,20 @@ function Game() {
   }, [phase, m, sheet, cursor, step, undo, drop]);
 
   // ── result actions
-  const share = async () => {
+  /** Asks for the player's consent to act as them (Devvit shows the prompt); never throws. */
+  const consent = (e: MouseEvent): Promise<boolean> => {
+    try {
+      return canRunAsUser(e).catch(() => false);
+    } catch {
+      return Promise.resolve(false);
+    }
+  };
+  const share = async (e: MouseEvent) => {
     if (!result || result.practice || busy) return;
     setBusy(true);
     try {
+      // without consent the server falls back to posting the card from the app, with the player's name
+      await consent(e);
       const r = await api.share();
       if (r.mode) {
         setResult({ ...result, shared: r.mode });
@@ -446,13 +456,17 @@ function Game() {
       setBusy(false);
     }
   };
-  const subscribe = async () => {
+  const subscribe = async (e: MouseEvent) => {
+    if (!(await consent(e))) {
+      say('Allow Untracked to join for you, then tap again.');
+      return;
+    }
     try {
       const r = await api.subscribe();
       setSubscribed(true);
-      if (r.ok) say('You’re on the patrol. See you on tomorrow’s snow.');
+      say(r.ok ? 'You’re on the patrol. See you on tomorrow’s snow.' : 'Couldn’t join right now. Use Join on the subreddit.');
     } catch {
-      setSubscribed(true);
+      say('Couldn’t join right now. Use Join on the subreddit.');
     }
   };
   const pickRider = (row: LbRow) => {
@@ -637,11 +651,11 @@ function Game() {
             </div>
           ) : (
             <>
-              <button className="btn btn-primary" onClick={() => void share()} disabled={Boolean(result.shared) || busy}>
+              <button className="btn btn-primary" onClick={(e) => void share(e.nativeEvent)} disabled={Boolean(result.shared) || busy}>
                 {result.shared ? 'Shared to comments' : 'Share to comments'}
               </button>
               <div className="result-actions">
-                {!subscribed ? <button className="btn btn-quiet" onClick={() => void subscribe()}>Join the patrol</button> : null}
+                {!subscribed ? <button className="btn btn-quiet" onClick={(e) => void subscribe(e.nativeEvent)}>Join the patrol</button> : null}
                 <button className="btn btn-quiet" onClick={() => setSheet('lb')}>Leaderboard</button>
                 <button className="btn btn-quiet" onClick={() => setSheet('archive')}>Practice</button>
               </div>
