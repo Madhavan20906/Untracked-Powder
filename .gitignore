@@ -1,5 +1,8 @@
 node_modules
 .DS_Store
 dist
-.env.playwright-mcp/
+.env
+.env.*
+.devvit/
+.playwright-mcp/
 .shots/
