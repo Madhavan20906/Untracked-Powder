@@ -52,6 +52,8 @@ export class Stage {
   private tracksLayer: HTMLCanvasElement | null = null;
   private tiers: Tier[] = [];
   private grooves: Groove[] = [];
+  /** latest grooves held back from the tracks layer while the intro replay draws them in */
+  private held = 0;
   private raf = 0;
   private floats: Float[] = [];
   private particles: Particle[] = [];
@@ -129,7 +131,7 @@ export class Stage {
 
   private rebuildTracks(): void {
     if (!this.m || !this.layout) return;
-    this.tracksLayer = renderTracks(this.m, this.layout, this.dpr, this.tiers, this.grooves);
+    this.tracksLayer = renderTracks(this.m, this.layout, this.dpr, this.tiers, this.held ? this.grooves.slice(0, -this.held) : this.grooves);
   }
 
   addFloat(r: number, c: number, text: string, color: string, big = false): void {
@@ -144,9 +146,23 @@ export class Stage {
   }
 
   /** Animate a just-arrived rider's grooves, then hand them to the tracks layer. */
-  addIncoming(cols: number[], key: string, done: () => void): void {
+  /** Feed-card intro: the day's latest real runs draw down the mountain one after another. */
+  replay(n: number): void {
+    const k = Math.min(n, this.grooves.length);
+    if (!k || this.reducedMotion || !this.m || !this.layout) return;
+    this.held = k;
+    this.rebuildTracks();
+    this.grooves.slice(-k).forEach((g, i) => {
+      setTimeout(() => this.addIncoming(g.cols, g.key, () => {
+        this.held = Math.max(0, this.held - 1);
+        this.rebuildTracks();
+      }, true), 350 + i * 280);
+    });
+  }
+
+  addIncoming(cols: number[], key: string, done: () => void, force = false): void {
     const m = this.m, L = this.layout;
-    if (!m || !L || this.reducedMotion || this.incoming.length > 3) { done(); return; }
+    if (!m || !L || this.reducedMotion || (!force && this.incoming.length > 3)) { done(); return; }
     const segs = groovePoints(m, L, cols, key);
     const pts: Pt[] = [];
     for (const seg of segs) for (let i = 0; i <= (seg.length - 1) * 5; i++) pts.push(curveAt(seg, i / ((seg.length - 1) * 5)));

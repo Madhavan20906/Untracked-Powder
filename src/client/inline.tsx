@@ -38,6 +38,15 @@ function Inline() {
     return () => clearInterval(id);
   }, []);
 
+  // first look in the feed: replay the day's latest real runs drawing in (once per load)
+  const replayed = useRef(false);
+  useEffect(() => {
+    if (replayed.current || !stage.current || day.grooves.length === 0) return;
+    replayed.current = true;
+    // shortcut: a live run landing during these ~4s may briefly hide the newest groove instead; fine for an intro
+    stage.current.replay(12);
+  }, [day.grooves.length]);
+
   // your line, if you've ridden
   useEffect(() => {
     const s = stage.current;
