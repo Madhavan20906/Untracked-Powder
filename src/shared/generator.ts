@@ -6,7 +6,7 @@ import { ADJECTIVES, APP_SALT, conditionFor, LANDFORMS, REPORTS, STORM_REPORTS }
 import { canStart, isCompleteLine, scoreLine, STASH_DEPTH } from './rules.ts';
 import { countCarves, countStashes, kBestDiverse, solve } from './solver.ts';
 
-export const MAX_ATTEMPTS = 80;
+export const MAX_ATTEMPTS = 200;
 export const W = 9;
 export const heightFor = (c: Condition): number => (c === 'big' ? 20 : 16);
 
@@ -110,7 +110,10 @@ export function validate(m: Mountain): Validation {
   const fail = (reason: string, best = 0): Validation => ({ ok: false, reason, best, alts: [], jumpBest: 0, starts: 0 });
   if (!res.best) return fail('no line');
   const best = res.best.units;
-  if (countCarves(res.best.cols) < 3) return fail('best line too straight', best);
+  const carves = countCarves(res.best.cols);
+  if (carves < 3) return fail('best line too straight', best);
+  // no autopilot: if non-stop zig-zag wins, the terrain isn't asking anything of the player
+  if (carves / (m.h - 2) >= 0.7) return fail('best line is pure zig-zag', best);
   if (countStashes(m, res.best.cols) < 1) return fail('best line skips stashes', best);
   const jumpBest = res.bestJump?.units ?? 0;
   if (jumpBest < 0.8 * best) return fail('jump line not competitive', best);
