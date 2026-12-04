@@ -502,6 +502,7 @@ function cliff(ctx: CanvasRenderingContext2D, L: Layout, r: number, c0: number, 
   ctx.fillRect(px, py - 1.5, pw, 2);
   ctx.fillStyle = '#FFF4E2';
   ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
   ctx.fillText(text, px + 5, py + ph / 2 + 0.5);
   return { x: px, y: py, w: pw, h: ph, text: signName };
 }

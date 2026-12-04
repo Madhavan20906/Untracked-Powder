@@ -551,6 +551,9 @@ function Game() {
   const name = meta?.name ?? m?.name ?? '';
   const dayNumber = meta?.dayNumber ?? pd?.dayNumber ?? 0;
   const complete = Boolean(m && cols.length === m.h);
+  // Which of ↙ ↓ ↘ can be taken from the line's end; an empty line starts at a gate, so all are open.
+  const open = [-1, 0, 1].map((dc) => !m || !cols.length || cols.length >= m.h || !tryStep(m, cols, dc).fail);
+  const deadEnd = phase === 'plan' && cols.length > 0 && !complete && !open.some(Boolean);
   const since = result && !result.practice && init?.isToday && m ? sinceYou(m, init.tracks, init.riders, { line: result.encoded, rowTiers: result.rowTiers, riderNo: result.riderNo }) : null;
   const patrol = rankFor(init?.me.stats ?? { runs: 0, freshCutsTotal: 0, perfects: 0 });
   const trend = iqTrend(init?.me.history ?? []);
@@ -571,7 +574,7 @@ function Game() {
         }}
       />
 
-      <header className="hud-top" onPointerDown={(e) => e.stopPropagation()}>
+      <header className="hud-top" style={sideW ? { right: sideW } : undefined} onPointerDown={(e) => e.stopPropagation()}>
         <div className="hud-title">
           <h1 className="display">{name || ' '}</h1>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -608,9 +611,9 @@ function Game() {
           </div>
           <div className="hud-controls">
             <div className="dirs" role="group" aria-label="Step controls">
-              <button className="btn btn-quiet dir" onClick={() => step(-1)} aria-label="Step down-left" disabled={complete}>↙</button>
-              <button className="btn btn-quiet dir" onClick={() => step(0)} aria-label="Step straight down" disabled={complete}>↓</button>
-              <button className="btn btn-quiet dir" onClick={() => step(1)} aria-label="Step down-right" disabled={complete}>↘</button>
+              <button className="btn btn-quiet dir" onClick={() => step(-1)} aria-label="Step down-left" disabled={complete || !open[0]}>↙</button>
+              <button className="btn btn-quiet dir" onClick={() => step(0)} aria-label="Step straight down" disabled={complete || !open[1]}>↓</button>
+              <button className="btn btn-quiet dir" onClick={() => step(1)} aria-label="Step down-right" disabled={complete || !open[2]}>↘</button>
             </div>
             <button className="btn btn-quiet dir" onClick={undo} aria-label="Undo" disabled={!cols.length}><Icon name="undo" /></button>
             <button className="btn btn-quiet" onClick={() => setCols([])} disabled={!cols.length}>Clear</button>
@@ -735,7 +738,7 @@ function Game() {
           }}
         />
       ) : null}
-      {hint ? <div className="hint" role="status" style={{ bottom: bottomH + 16 }}>{hint}</div> : null}
+      {hint || deadEnd ? <div className="hint" role="status" style={{ bottom: bottomH + 16 }}>{hint ?? 'Dead end. Undo back to open snow.'}</div> : null}
       {tickerOn && day.ticker && !hint && phase === 'plan' ? (
         <div className="ticker num" style={{ bottom: bottomH + 14 }}>u/{day.ticker.u} dropped in · {day.ticker.iq} IQ</div>
       ) : null}
