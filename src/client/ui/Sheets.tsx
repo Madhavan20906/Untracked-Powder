@@ -42,6 +42,7 @@ export function LeaderboardSheet({ onClose, onPick, rode, isToday }: { onClose: 
         ))}
       </div>
       {tab === 'today' && isToday && !rode ? <p className="label" style={{ margin: '10px 4px 0' }}>Ride first to see other riders’ lines.</p> : null}
+      {tab === 'today' && rows?.length ? <p className="label" style={{ margin: '10px 4px 0' }}>Ranked by Line IQ, then points</p> : null}
       {rows === null ? <p className="empty">Radioing the patrol…</p> : rows.length === 0 ? (
         <p className="empty">{tab === 'today' ? 'No riders yet. The whole mountain is yours.' : tab === 'week' ? 'Nobody on the board this week yet. Every run adds its Line IQ.' : 'No streaks yet. Ride two days in a row to start one.'}</p>
       ) : (
@@ -52,8 +53,8 @@ export function LeaderboardSheet({ onClose, onPick, rode, isToday }: { onClose: 
               <>
                 <span className="rank num">#{row.rank}</span>
                 <Avatar name={row.u} src={isLb ? row.a : undefined} />
-                <span className="who">u/{row.u}{isLb ? <span className="sub num" style={{ display: 'block' }}>Line IQ {row.iq}</span> : null}</span>
-                <span className="val num">{isLb ? fmt(row.score) : 'week' in row ? fmt(row.week) : `${row.streak}d`}</span>
+                <span className="who">u/{row.u}{isLb ? <span className="sub num" style={{ display: 'block' }}>{fmt(row.score)} pts</span> : null}</span>
+                <span className="val num">{isLb ? `${row.iq}` : 'week' in row ? fmt(row.week) : `${row.streak}d`}</span>
               </>
             );
             return (
