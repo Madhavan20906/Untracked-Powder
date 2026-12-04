@@ -49,6 +49,8 @@ export type RunRecord = {
   rowTiers: string;
   ts: number;
   shared?: 'user' | 'app';
+  /** steps the rider erased while drawing (undo, clear, drag back); self-reported, shown but never ranked */
+  rewinds?: number | undefined;
 };
 
 export type RunResult = RunRecord & { rank: number; riders: number; streak: number; week: number; weekRank: number };
@@ -99,8 +101,19 @@ export const EMPTY_STATS: UserStats = {
  * Blank lines between parts (Reddit markdown joins single newlines). The rider's name is always
  * included because unapproved apps post runAs: 'USER' comments from the app account.
  */
-export function shareCard(dayNumber: number, name: string, username: string, r: Pick<RunRecord, 'iq' | 'score' | 'freshCuts' | 'rowTiers'>): string {
+export function shareCard(dayNumber: number, name: string, username: string, r: Pick<RunRecord, 'iq' | 'score' | 'freshCuts' | 'rowTiers' | 'rewinds'>): string {
   const em: Record<string, string> = { '0': '✨', '1': '❄️', '2': '🌫️', '3': '🟫', j: '🪂' };
   const row = [...r.rowTiers].map((t) => em[t] ?? '').join('') + '🏁';
-  return `**u/${username}** rode Untracked #${dayNumber} · ${name}\n\nLine IQ ${r.iq} · ${r.score.toLocaleString('en-US')} pts · ${r.freshCuts} fresh cuts\n\n${row}`;
+  return `**u/${username}** rode Untracked #${dayNumber} · ${name}\n\nLine IQ ${r.iq} · ${r.score.toLocaleString('en-US')} pts · ${r.freshCuts} fresh cuts${rewindText(r.rewinds, ' · ')}\n\n${row}`;
+}
+
+/** Client-reported rewind count, clamped; anything else is treated as unknown. */
+export function parseRewinds(v: unknown): number | undefined {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 0 ? Math.min(v, 999) : undefined;
+}
+
+/** "clean line" / "3 rewinds"; empty when unknown (runs recorded before rewinds existed). */
+export function rewindText(n: number | undefined, prefix = ''): string {
+  if (n === undefined) return '';
+  return prefix + (n === 0 ? 'clean line' : `${n} rewind${n === 1 ? '' : 's'}`);
 }

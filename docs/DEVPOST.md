@@ -14,6 +14,8 @@ Every day at 00:00 UTC a new mountain is posted to the subreddit. You get one ru
 
 The twist is that **every redditor who rode before you left tracks, and tracked snow is worth less.** The obvious line is tracked out within the hour, so the best line keeps moving all day. By evening the post is a heatmap of hundreds of grooves: the subreddit's collective line choice, visible right in the feed.
 
+Dead ends are real: trees can box a careless line in, and the game tells you exactly how many steps to back up. Undo is free to use but every erased step is counted as a *rewind*, and there is no live score to probe, so a **Clean line** (zero rewinds) means you read the mountain, not brute-forced it. Every mountain is generated and validated to have 4+ finishing gates and 3 genuinely different near-best lines.
+
 ## Why you come back tomorrow
 - **One run a day.** The scarcity is the point; tomorrow is a new mountain.
 - **A streak and a 7-day chain** on every result. The feed card warns you to "ride today to keep your 6-day streak alive".

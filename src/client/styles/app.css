@@ -149,3 +149,4 @@
 .intro-key { display: flex; flex-wrap: wrap; gap: 6px 12px; font: 600 13px/1 var(--cond); letter-spacing: 0.04em; color: var(--snow); padding: 10px 0; border-top: 1px solid #2c4468; }
 .intro-key span { display: inline-flex; align-items: center; gap: 6px; }
 .intro-key i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
+.stat-v.clean { color: var(--stash); }

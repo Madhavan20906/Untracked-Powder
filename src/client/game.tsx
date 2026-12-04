@@ -6,6 +6,7 @@ import type { PointerEvent, RefObject } from 'react';
 import { createRoot } from 'react-dom/client';
 import { canRunAsUser, context, navigateTo, showLoginPrompt } from '@devvit/web/client';
 import type { ArchiveDay, DayMeta, LbRow, RecentLine, RunError, RunResult } from '../shared/api.ts';
+import { rewindText } from '../shared/api.ts';
 import { addDays, CONDITION_LABEL, conditionFor } from '../shared/daily.ts';
 import { decodeLine } from '../shared/encoding.ts';
 import { f100For, iqLabel, lineIQ, scoreLine, tiersFor } from '../shared/rules.ts';
@@ -30,6 +31,7 @@ import { ArchiveSheet, HelpSheet, LeaderboardSheet } from './ui/Sheets.tsx';
 type Practice = { day: DayMeta; tracks: number[]; riders: number; recent: RecentLine[] };
 type ResultView = {
   practice: boolean;
+  rewinds?: number | undefined;
   line: number[];
   bestLine: number[];
   iq: number;
@@ -89,7 +91,7 @@ function fromRun(r: RunResult, w: number, h: number): ResultView {
     bestLine: decodeLine(r.bestLine, w, h) ?? [],
     iq: r.iq, score: r.score, freshPct: r.freshPct, freshCuts: r.freshCuts, ridersBefore: r.ridersBefore,
     rank: r.rank, riders: r.riders, streak: r.streak, shared: r.shared,
-    week: r.week, weekRank: r.weekRank, riderNo: r.riderNo, encoded: r.line, rowTiers: r.rowTiers,
+    week: r.week, weekRank: r.weekRank, riderNo: r.riderNo, encoded: r.line, rowTiers: r.rowTiers, rewinds: r.rewinds,
   };
 }
 
@@ -139,6 +141,20 @@ function Game() {
     colsRef.current = next;
     setColsState(next);
   }, []);
+
+  // Rewinds: moves erased while drawing (undo, clear, drag back, re-picking a gate). Shown, never ranked.
+  const rewindsRef = useRef(0);
+  const [rewinds, setRewinds] = useState(0);
+  const rewindTo = useCallback((next: number[]) => {
+    const gone = Math.max(0, colsRef.current.length - 1) - Math.max(0, next.length - 1);
+    if (gone > 0) { rewindsRef.current += gone; setRewinds(rewindsRef.current); }
+    setCols(next);
+  }, [setCols]);
+  const freshLine = useCallback(() => {
+    rewindsRef.current = 0;
+    setRewinds(0);
+    setCols([]);
+  }, [setCols]);
 
   const say = useCallback((text: string) => {
     setToast(text);
@@ -254,8 +270,8 @@ function Game() {
   const undo = useCallback(() => {
     if (!m) return;
     const cur = colsRef.current;
-    setCols(cur.length <= 1 ? [] : popStep(m, cur));
-  }, [m, setCols]);
+    rewindTo(cur.length <= 1 ? [] : popStep(m, cur));
+  }, [m, rewindTo]);
 
   const dragging = useRef(false);
   const cellFromEvent = (e: PointerEvent) => {
@@ -288,10 +304,10 @@ function Game() {
     }
     while (cur.length > 1 && tr >= 0 && tr < cur.length - 1) cur = popStep(m, cur);
     if (cur !== prev) {
-      setCols(cur);
+      rewindTo(cur);
       if (cur.length > prev.length) added(prev, cur);
     }
-  }, [m, setCols, added]);
+  }, [m, rewindTo, added]);
 
   const onPointerDown = (e: PointerEvent) => {
     if (phase !== 'plan' || !m || sheet) return;
@@ -308,7 +324,7 @@ function Game() {
     if (p.r < 1.1 && p.r > -1.6) {
       const g = nearestGate(m, Math.max(0, Math.min(m.w - 1, c)));
       if (g !== null && Math.abs(g - p.c) < 0.9 && (cur.length === 0 || cur[0] !== g || cur.length === 1)) {
-        setCols([g]);
+        rewindTo([g]);
         setCursor(g);
         added([], [g]);
         dragging.current = true;
@@ -343,6 +359,7 @@ function Game() {
     if (!m || !meta || colsRef.current.length !== m.h || phase !== 'plan') return;
     if (!isPractice && init && !init.me.loggedIn) { showLoginPrompt(); return; }
     const line = colsRef.current;
+    const rw = rewindsRef.current;
     const mine = scoreLine(m, line, tiers);
     const bestCols = solve(m, f100For(tiers)).best?.cols ?? line;
     const best = Math.max(mine.score, scoreLine(m, bestCols, tiers).score);
@@ -356,7 +373,7 @@ function Game() {
     // the server call runs under the ride; the cinematic covers latency
     const server: Promise<{ ok: RunResult } | { err: RunError }> | null = isPractice
       ? null
-      : api.run(line).then((ok) => ({ ok })).catch((e: unknown) => ({ err: runError(e) ?? { error: 'busy', message: 'Radio static. Your line is kept here. Try again.' } }));
+      : api.run(line, rw).then((ok) => ({ ok })).catch((e: unknown) => ({ err: runError(e) ?? { error: 'busy', message: 'Radio static. Your line is kept here. Try again.' } }));
     let avatar: HTMLImageElement | null = null;
     if (init?.me.snoovatar) {
       avatar = new Image();
@@ -380,7 +397,7 @@ function Game() {
     setOnboarding(false);
     if (!server) {
       setResult({
-        practice: true, line, bestLine: bestCols, iq: localIQ, score: mine.score, freshPct: mine.freshPct, freshCuts: mine.freshCuts,
+        practice: true, rewinds: rw, line, bestLine: bestCols, iq: localIQ, score: mine.score, freshPct: mine.freshPct, freshCuts: mine.freshCuts,
         ridersBefore: practice?.riders ?? 0, rank: 0, riders: practice?.riders ?? 0, streak: 0,
         week: 0, weekRank: 0, riderNo: 0, encoded: '', rowTiers: '',
       });
@@ -500,7 +517,7 @@ function Game() {
     try {
       const data = await api.day(d.dayId);
       setPractice({ day: data.day, tracks: data.tracks, riders: data.riders, recent: data.recent });
-      setCols([]);
+      freshLine();
       setResult(null);
       setGhost(false);
       setHighlight(null);
@@ -517,7 +534,7 @@ function Game() {
     if (!init) return;
     setSheet(null);
     setPractice({ day: init.day, tracks: init.tracks, riders: init.riders, recent: init.recent });
-    setCols([]);
+    freshLine();
     setResult(null);
     setGhost(false);
     setHighlight(null);
@@ -526,7 +543,7 @@ function Game() {
   };
   const leavePractice = () => {
     setPractice(null);
-    setCols([]);
+    freshLine();
     stage.current?.endRide();
     if (init?.me.run && day.m) {
       setResult(fromRun(init.me.run, day.m.w, day.m.h));
@@ -602,7 +619,7 @@ function Game() {
         <section ref={bottomRef} className="hud-bottom panel" onPointerDown={(e) => e.stopPropagation()} style={{ right: sideW }}>
           {toast ? <div className="toast" role="status">{toast}</div> : null}
           <div className="hud-stats">
-            <div className="stat"><span className="label">Projected</span><span className="stat-v num">{fmt(proj?.score ?? 0)}</span></div>
+            <div className="stat"><span className="label">Rewinds</span><span className={`stat-v num${rewinds ? '' : ' clean'}`}>{rewinds}</span></div>
             <div className="stat"><span className="label">Fresh</span><span className="stat-v small num">{cols.length ? `${proj?.freshPct ?? 0}%` : '—'}</span></div>
             <div className="stat"><span className="label">Carve ×{(1 + rs.chain * 0.5).toFixed(1)}</span>
               <span className="pips" aria-label={`Carve combo ${rs.chain} of 5`}>{[1, 2, 3, 4, 5].map((i) => <span key={i} className={`pip${rs.chain >= i ? ' hot' : ''}`} />)}</span>
@@ -618,7 +635,7 @@ function Game() {
               <button className="btn btn-quiet dir" onClick={() => step(1)} aria-label="Step down-right" disabled={complete || !open[2]}>↘</button>
             </div>
             <button className="btn btn-quiet dir" onClick={undo} aria-label="Undo" disabled={!cols.length}><Icon name="undo" /></button>
-            <button className="btn btn-quiet" onClick={() => setCols([])} disabled={!cols.length}>Clear</button>
+            <button className="btn btn-quiet" onClick={() => rewindTo([])} disabled={!cols.length}>Clear</button>
             <button className="btn btn-primary grow" onClick={() => void drop()} disabled={!complete}>
               {!isPractice && init && !init.me.loggedIn ? 'Log in' : complete ? 'Drop in' : `${cols.length}/${m.h}`}
             </button>
@@ -658,6 +675,7 @@ function Game() {
             <div className="result-badges">
               {!result.practice && rankUp ? <span className="result-badge">Rank up: {rankUp}</span> : null}
               {!result.practice && result.ridersBefore === 0 ? <span className="result-badge">First chair</span> : null}
+              {result.rewinds === 0 ? <span className="result-badge">Clean line</span> : result.rewinds ? <span className="label">{rewindText(result.rewinds)}</span> : null}
               {result.freshCuts > 0 ? <span className="label" style={{ color: 'var(--stash)' }}>You were first on {result.freshCuts} cell{result.freshCuts === 1 ? '' : 's'}</span> : null}
               {!result.practice ? (
                 <span className="result-streak"><WeekChain history={(init?.me.history ?? []).slice(-7)} /> {result.streak}-day streak</span>
@@ -694,7 +712,7 @@ function Game() {
           </div>
           {result.practice ? (
             <div className="result-actions">
-              <button className="btn btn-primary" onClick={() => { setResult(null); setCols([]); setGhost(false); stage.current?.endRide(); setPhase('plan'); }}>Ride it again</button>
+              <button className="btn btn-primary" onClick={() => { setResult(null); freshLine(); setGhost(false); stage.current?.endRide(); setPhase('plan'); }}>Ride it again</button>
               <button className="btn btn-quiet" onClick={() => setSheet('archive')}>Other days</button>
               {init?.isToday ? <button className="btn btn-quiet" onClick={leavePractice}>Today</button> : init?.todayPostId ? <button className="btn btn-quiet" onClick={() => navigateTo(postUrl(init.todayPostId!))}>Today</button> : null}
             </div>
@@ -760,7 +778,7 @@ function Game() {
       {sheet === 'lb' ? <LeaderboardSheet onClose={() => setSheet(null)} onPick={pickRider} rode={Boolean(init?.me.run)} isToday={Boolean(init?.isToday)} /> : null}
       {sheet === 'archive' ? <ArchiveSheet onClose={() => setSheet(null)} onPick={(d) => void pickArchive(d)} today={todayId()} onToday={init?.isToday && init.me.run ? practiceToday : undefined} /> : null}
       {sheet === 'help' ? <HelpSheet onClose={() => setSheet(null)} /> : null}
-      <span className="sr-only" aria-live="polite">{phase === 'plan' && proj ? `Projected ${proj.score} points, ${cols.length} of ${m?.h ?? 0} rows.` : ''}</span>
+      <span className="sr-only" aria-live="polite">{phase === 'plan' ? `${cols.length} of ${m?.h ?? 0} rows, ${rewinds} rewind${rewinds === 1 ? '' : 's'}.` : ''}</span>
     </main>
   );
 }

@@ -21,7 +21,7 @@ const post = <T>(path: string, body?: unknown) =>
 
 export const api = {
   init: () => call<InitResponse>('/api/init'),
-  run: (cols: number[]) => post<RunResult>('/api/run', { cols }),
+  run: (cols: number[], rewinds: number) => post<RunResult>('/api/run', { cols, rewinds }),
   share: () => post<{ mode?: 'user' | 'app'; already?: boolean; error?: string }>('/api/share'),
   subscribe: () => post<{ ok: boolean }>('/api/subscribe'),
   onboarded: () => post<{ ok: boolean }>('/api/onboarded'),

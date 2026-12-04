@@ -4,7 +4,7 @@ import { context, realtime, redis, reddit, settings } from '@devvit/web/server';
 import type {
   ArchiveDay, DayData, DayMeta, InitResponse, LbRow, RealtimeMsg, RunError, RunRecord, RunResult, StreakRow, UserStats, WeekRow,
 } from '../../shared/api.ts';
-import { channelFor, shareCard } from '../../shared/api.ts';
+import { channelFor, parseRewinds, shareCard } from '../../shared/api.ts';
 import { addDays, dayIdFor, nextDayAt, weekIdFor } from '../../shared/daily.ts';
 import { encodeLine, parseCols } from '../../shared/encoding.ts';
 import { buildMountain } from '../../shared/generator.ts';
@@ -131,6 +131,8 @@ api.post('/run', async (c) => {
       freshCuts: mine.freshCuts, freshPct: mine.freshPct, carves: mine.carves, jumps: mine.jumps,
       riderNo: 0, ridersBefore, rowTiers: mine.cells.map((cell) => (cell.jump ? 'j' : String(cell.tier))).join(''), ts: now,
     };
+    const rewinds = parseRewinds((body as { rewinds?: unknown } | null)?.rewinds);
+    if (rewinds !== undefined) record.rewinds = rewinds;
     if (context.snoovatar) record.a = context.snoovatar;
 
     // One scored run per user per day: the atomic claim

@@ -98,8 +98,8 @@ window.fetch = async (input: RequestInfo | URL, initArg?: RequestInit) => {
   if (path === '/api/init') return json(init());
   if (path === '/api/run') {
     if (myRun) return json({ error: 'exists', message: 'You already rode today.', run: myRun }, 409);
-    const body = JSON.parse(String(initArg?.body ?? '{}')) as { cols: number[] };
-    myRun = runFor(body.cols);
+    const body = JSON.parse(String(initArg?.body ?? '{}')) as { cols: number[]; rewinds?: number };
+    myRun = { ...runFor(body.cols), rewinds: body.rewinds };
     return json(myRun);
   }
   if (path === '/api/share') return json({ mode: 'user' });
