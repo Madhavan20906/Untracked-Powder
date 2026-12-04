@@ -3,7 +3,7 @@
 .inline-top { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
 .inline-panel { position: absolute; padding: 14px 16px 14px; display: flex; flex-direction: column; gap: 6px; }
 .is-narrow .inline-panel { left: 8px; right: 8px; bottom: 8px; }
-.is-wide .inline-panel { top: 52px; right: 12px; bottom: 12px; width: 276px; justify-content: flex-end; padding: 20px; }
+.is-wide .inline-panel { right: 12px; bottom: 12px; max-height: calc(100% - 64px); width: 276px; padding: 20px; }
 .inline-name { font-size: 34px; margin: 0; }
 .is-wide .inline-name { font-size: 44px; }
 .inline-report { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.3; }

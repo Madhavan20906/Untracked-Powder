@@ -81,7 +81,8 @@ function Inline() {
           <span>{fresh}% still fresh</span>
         </>
       )}
-      {init?.me.stats.streak ? (
+      {/* the first-rider sentence is long; a trailing '· streak' would wrap as an orphan */}
+      {riders > 0 && init?.me.stats.streak ? (
         <>
           <span aria-hidden="true">·</span>
           <span>streak {init.me.stats.streak}</span>
