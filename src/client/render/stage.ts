@@ -1,6 +1,6 @@
 import { CLIFF, STASH } from '../../shared/types.ts';
 import type { CellScore, Mountain, Tier } from '../../shared/types.ts';
-import { canStart, START_STATE, nextState, stepFail } from '../../shared/rules.ts';
+import { gates, tryStep } from '../lib/planner.ts';
 import { curveAt, cx, cy, fitLayout, smoothPath } from './layout.ts';
 import type { Insets, Layout, Pt } from './layout.ts';
 import { drawLodge, renderTerrain } from './terrain.ts';
@@ -472,8 +472,7 @@ export class Stage {
     }
     const pulse = this.reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(t / 260);
     if (this.line.length === 0) {
-      for (let c = 0; c < m.w; c++) {
-        if (!canStart(m, c)) continue;
+      for (const c of gates(m)) {
         const sel = c === this.cursorCol;
         ctx.strokeStyle = sel ? rgba(P.patrol, 0.6 + 0.4 * pulse) : 'rgba(14, 26, 43, 0.35)';
         ctx.lineWidth = sel ? 2.5 : 1.4;
@@ -484,11 +483,9 @@ export class Stage {
       return;
     }
     if (this.line.length >= m.h) return;
-    let s = START_STATE;
-    for (let r = 1; r < this.line.length; r++) s = { ...nextState(s, this.line[r]! - this.line[r - 1]!) };
     const r = this.line.length - 1, c = this.line[r]!;
     for (const dc of [-1, 0, 1]) {
-      if (stepFail(m, r, c, dc, s.speed)) continue;
+      if (tryStep(m, this.line, dc).fail) continue;
       const nc = c + dc;
       const jump = m.kind[(r + 1) * m.w + nc] === CLIFF;
       ctx.strokeStyle = jump ? rgba(P.lodge, 0.9) : `rgba(255, 90, 31, ${0.35 + 0.35 * pulse})`;

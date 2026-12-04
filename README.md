@@ -2,7 +2,7 @@
 
 **Fresh snow. One run. Find the line nobody took.**
 
-**Play it:** [r/UntrackedPowder](https://www.reddit.com/r/UntrackedPowder/) (today's mountain is the pinned post) · App: [developers.reddit.com/apps/untrackedpowder](https://developers.reddit.com/apps/untrackedpowder)
+**Play it:** [r/untrackedpowder_dev](https://www.reddit.com/r/untrackedpowder_dev/) (today's mountain is the pinned post) · App: [developers.reddit.com/apps/untrackedpowder](https://developers.reddit.com/apps/untrackedpowder)
 
 A daily powder-line puzzle for Reddit, built on Devvit Web. Every day at 00:00 UTC fresh snow falls on a new mountain. You get one run: draw your line from the summit gates to the lodge. Every redditor who rides before you leaves tracks, and tracked snow is worth less, so the best line keeps moving all day.
 
@@ -14,7 +14,7 @@ A daily powder-line puzzle for Reddit, built on Devvit Web. Every day at 00:00 U
 
 ## How to play
 
-- **Draw your line.** Drag from a gate down to the lodge. One cell per row: straight, or one column across. Rings show your legal next moves.
+- **Draw your line.** Drag from a gate down to the lodge. One cell per row: straight, or one column across. Rings show your next moves, and only ones that can still reach the lodge, so you can never trap yourself.
 - **Read the snow.** Fresh snow scores full. Soft, chopped and tracked-out snow score less. Powder stashes are deep.
 - **Carve or fly.** Back-to-back S-turns build a carve combo. Two straight cells give you the speed to jump a cliff.
 - **Drop in.** Watch your run, then see your **Line IQ**.

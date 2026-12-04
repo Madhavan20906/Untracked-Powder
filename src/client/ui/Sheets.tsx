@@ -52,8 +52,8 @@ export function LeaderboardSheet({ onClose, onPick, rode, isToday }: { onClose: 
               <>
                 <span className="rank num">#{row.rank}</span>
                 <Avatar name={row.u} src={isLb ? row.a : undefined} />
-                <span className="who">u/{row.u}{isLb ? <span className="sub num" style={{ display: 'block' }}>{fmt(row.score)} pts</span> : null}</span>
-                <span className="val num">{isLb ? `${row.iq}` : 'week' in row ? fmt(row.week) : `${row.streak}d`}</span>
+                <span className="who">u/{row.u}{isLb ? <span className="sub num" style={{ display: 'block' }}>Line IQ {row.iq}</span> : null}</span>
+                <span className="val num">{isLb ? fmt(row.score) : 'week' in row ? fmt(row.week) : `${row.streak}d`}</span>
               </>
             );
             return (
@@ -125,7 +125,7 @@ const Art = {
 
 export function HelpSheet({ onClose }: { onClose: () => void }) {
   const cards: [ReactNode, string, string][] = [
-    [Art.draw, 'Draw your line', 'Drag from a gate at the top down to the lodge. One cell per row, straight or one across. One scored run a day.'],
+    [Art.draw, 'Draw your line', 'Drag from a gate at the top down to the lodge. One cell per row, straight or one across. Rings only offer moves that still reach the lodge.'],
     [Art.fresh, 'Fresh beats tracked', 'Every rider before you leaves tracks. Fresh snow scores full; soft, chopped and tracked-out snow score less. Stashes are deep.'],
     [Art.carve, 'Carve or fly', 'Back-to-back S-turns build a carve combo up to ×3.5. Two straight cells give you the speed to jump a cliff for air.'],
     [Art.iq, 'Line IQ', 'Graded against the best line still open when you dropped in. Fair at 00:01 or 23:59. 100 is a Perfect Line.'],

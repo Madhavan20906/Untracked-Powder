@@ -33,7 +33,7 @@ export const isCliff = (m: Mountain, r: number, c: number): boolean => m.kind[id
 
 export const canStart = (m: Mountain, c: number): boolean => !blocked(m, 0, c) && !isCliff(m, 0, c);
 
-export type StepFail = 'bounds' | 'blocked' | 'corner' | 'cliff-speed' | 'cliff-angle' | 'landing';
+export type StepFail = 'bounds' | 'blocked' | 'corner' | 'cliff-speed' | 'cliff-angle' | 'landing' | 'doomed';
 
 /**
  * Can a rider at (r, c) with `speed` consecutive straight steps behind them step by `dc` into row r+1?
@@ -50,6 +50,24 @@ export function stepFail(m: Mountain, r: number, c: number, dc: number, speed: n
     if (speed < JUMP_SPEED) return 'cliff-speed';
   }
   return null;
+}
+
+const FINISH = new WeakMap<Mountain, Int8Array>();
+
+/**
+ * Can a rider at (r, c) with `speed` straight steps behind them still reach the lodge row?
+ * The planner uses this so every move it offers keeps a finish open (no dead ends).
+ */
+export function canFinish(m: Mountain, r: number, c: number, speed: number): boolean {
+  const s = Math.min(speed, JUMP_SPEED); // speed only matters up to the jump threshold
+  let memo = FINISH.get(m);
+  if (!memo) { memo = new Int8Array(m.w * m.h * (JUMP_SPEED + 1)); FINISH.set(m, memo); }
+  const k = (r * m.w + c) * (JUMP_SPEED + 1) + s;
+  if (memo[k]) return memo[k] === 1;
+  let ok = r >= m.h - 1;
+  for (let dc = -1; !ok && dc <= 1; dc++) if (!stepFail(m, r, c, dc, s)) ok = canFinish(m, r + 1, c + dc, dc === 0 ? s + 1 : 0);
+  memo[k] = ok ? 1 : 2;
+  return ok;
 }
 
 /** Rider state after a step; shared by scoring, solver and the live planner. */
