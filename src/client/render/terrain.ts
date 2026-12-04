@@ -2,7 +2,7 @@ import { CLIFF, ROCK, STASH, TREE } from '../../shared/types.ts';
 import type { Mountain } from '../../shared/types.ts';
 import { hash32, mulberry32 } from '../../shared/rng.ts';
 import type { Rng } from '../../shared/rng.ts';
-import { canFinish, canStart } from '../../shared/rules.ts';
+import { canStart } from '../../shared/rules.ts';
 import { cx, cy, LODGE_ROWS } from './layout.ts';
 import type { Layout } from './layout.ts';
 import { mix, P, rgba } from './palette.ts';
@@ -299,7 +299,7 @@ export function renderTerrain(m: Mountain, L: Layout, dpr: number, signName: str
 
   // start gates over every legal gate
   for (let c = 0; c < m.w; c++) {
-    if (!canStart(m, c) || !canFinish(m, 0, c, 0)) continue;
+    if (!canStart(m, c)) continue;
     const x = cx(L, c);
     items.push({ y: top - ch * 0.2, draw: () => gate(ctx, x, top + ch * 0.12, cw, ch, c) });
   }

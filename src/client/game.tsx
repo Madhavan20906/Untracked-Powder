@@ -17,7 +17,7 @@ import * as audio from './lib/audio.ts';
 import {
   countdown, fmt, freshPct, sinceYou, groovesFrom, haptic, initials, lsGet, lsSet, mountainFor, postDay, postUrl, prefersReducedMotion, todayId,
 } from './lib/game.ts';
-import { gates, nearCliff, nearestGate, popStep, stateOf, tryStep } from './lib/planner.ts';
+import { gates, nearCliff, nearestGate, popStep, stateOf, tryStep, undosToEscape } from './lib/planner.ts';
 import { useDay } from './lib/useDay.ts';
 import type { Animate } from './lib/useDay.ts';
 import type { Stage } from './render/stage.ts';
@@ -48,6 +48,8 @@ type ResultView = {
   shared?: 'user' | 'app' | undefined;
 };
 type SheetKind = 'lb' | 'archive' | 'help' | null;
+
+const deadEndText = (n: number): string => (n <= 0 ? 'Dead end.' : `Dead end. Undo ${n} step${n === 1 ? '' : 's'} to find a way down.`);
 
 const HINTS = {
   gate: 'Drag from a gate down to the lodge.',
@@ -738,7 +740,7 @@ function Game() {
           }}
         />
       ) : null}
-      {hint || deadEnd ? <div className="hint" role="status" style={{ bottom: bottomH + 16 }}>{hint ?? 'Dead end. Undo back to open snow.'}</div> : null}
+      {hint || deadEnd ? <div className="hint" role="status" style={{ bottom: bottomH + 16 }}>{deadEnd && m ? deadEndText(undosToEscape(m, cols)) : hint}</div> : null}
       {tickerOn && day.ticker && !hint && phase === 'plan' ? (
         <div className="ticker num" style={{ bottom: bottomH + 14 }}>u/{day.ticker.u} dropped in · {day.ticker.iq} IQ</div>
       ) : null}

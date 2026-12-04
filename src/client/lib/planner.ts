@@ -19,8 +19,14 @@ export function tryStep(m: Mountain, cols: readonly number[], dc: number): { col
   if (fail) return { cols: [...cols], fail };
   const next = [...cols, c + dc];
   if (isCliffAt(m, r + 1, c + dc) && r + 2 < m.h && !stepFail(m, r + 1, c + dc, 0, stateOf(next).speed)) next.push(c + dc);
-  if (!canFinish(m, next.length - 1, next[next.length - 1]!, stateOf(next).speed)) return { cols: [...cols], fail: 'doomed' };
   return { cols: next, fail: null };
+}
+
+/** Dead ends are part of the puzzle; this says how many undos get back to a line that can still finish. */
+export function undosToEscape(m: Mountain, cols: readonly number[]): number {
+  let cur = [...cols], n = 0;
+  while (cur.length > 1 && !canFinish(m, cur.length - 1, cur[cur.length - 1]!, stateOf(cur).speed)) { cur = popStep(m, cur); n++; }
+  return cur.length > 1 || canFinish(m, 0, cur[0]!, 0) ? n : n + 1;
 }
 
 /** Removes the last step; never leaves the rider hanging over a cliff. */
@@ -32,7 +38,7 @@ export function popStep(m: Mountain, cols: readonly number[]): number[] {
 
 export function gates(m: Mountain): number[] {
   const out: number[] = [];
-  for (let c = 0; c < m.w; c++) if (canStart(m, c) && canFinish(m, 0, c, 0)) out.push(c);
+  for (let c = 0; c < m.w; c++) if (canStart(m, c)) out.push(c);
   return out;
 }
 

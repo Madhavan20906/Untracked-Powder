@@ -125,7 +125,7 @@ const Art = {
 
 export function HelpSheet({ onClose }: { onClose: () => void }) {
   const cards: [ReactNode, string, string][] = [
-    [Art.draw, 'Draw your line', 'Drag from a gate at the top down to the lodge. One cell per row, straight or one across. Rings only offer moves that still reach the lodge.'],
+    [Art.draw, 'Draw your line', 'Drag from a gate at the top down to the lodge. One cell per row, straight or one across. Read ahead: trees can box you in.'],
     [Art.fresh, 'Fresh beats tracked', 'Every rider before you leaves tracks. Fresh snow scores full; soft, chopped and tracked-out snow score less. Stashes are deep.'],
     [Art.carve, 'Carve or fly', 'Back-to-back S-turns build a carve combo up to ×3.5. Two straight cells give you the speed to jump a cliff for air.'],
     [Art.iq, 'Line IQ', 'Graded against the best line still open when you dropped in. Fair at 00:01 or 23:59. 100 is a Perfect Line.'],

@@ -14,7 +14,7 @@ A daily powder-line puzzle for Reddit, built on Devvit Web. Every day at 00:00 U
 
 ## How to play
 
-- **Draw your line.** Drag from a gate down to the lodge. One cell per row: straight, or one column across. Rings show your next moves, and only ones that can still reach the lodge, so you can never trap yourself.
+- **Draw your line.** Drag from a gate down to the lodge. One cell per row: straight, or one column across. Rings show your legal next moves. Read ahead: trees can box you into a dead end, and the game tells you how many steps to undo. Every mountain is generated with several genuinely different lines to the lodge.
 - **Read the snow.** Fresh snow scores full. Soft, chopped and tracked-out snow score less. Powder stashes are deep.
 - **Carve or fly.** Back-to-back S-turns build a carve combo. Two straight cells give you the speed to jump a cliff.
 - **Drop in.** Watch your run, then see your **Line IQ**.
