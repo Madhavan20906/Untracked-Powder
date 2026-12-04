@@ -2,7 +2,7 @@
 
 **Fresh snow. One run. Find the line nobody took.**
 
-**Play it:** [r/UntrackedPowder](https://www.reddit.com/r/UntrackedPowder/) (today's mountain is the pinned post) · App: [developers.reddit.com/apps/untracked-daily](https://developers.reddit.com/apps/untracked-daily)
+**Play it:** [r/UntrackedPowder](https://www.reddit.com/r/UntrackedPowder/) (today's mountain is the pinned post) · App: [developers.reddit.com/apps/untracked-powder](https://developers.reddit.com/apps/untracked-powder)
 
 A daily powder-line puzzle for Reddit, built on Devvit Web. Every day at 00:00 UTC fresh snow falls on a new mountain. You get one run: draw your line from the summit gates to the lodge. Every redditor who rides before you leaves tracks, and tracked snow is worth less, so the best line keeps moving all day.
 

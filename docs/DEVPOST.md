@@ -3,7 +3,7 @@
 **Tagline:** Fresh snow. One run. Find the line nobody took.
 
 **Demo subreddit:** https://www.reddit.com/r/UntrackedPowder/ (play the pinned post)
-**App listing:** https://developers.reddit.com/apps/untracked-daily
+**App listing:** https://developers.reddit.com/apps/untracked-powder
 **Code:** https://github.com/Madhavan20906/Untracked-Daily
 
 ## Inspiration

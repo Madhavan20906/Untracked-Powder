@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
-  "name": "untracked-daily",
+  "name": "untracked-powder",
   "post": {
     "dir": "dist/client",
     "entrypoints": {
@@ -80,8 +80,5 @@
   "scripts": {
     "dev": "vite build --watch",
     "build": "vite build"
-  },
-  "dev": {
-    "subreddit": "untracked_daily_dev"
   }
 }
