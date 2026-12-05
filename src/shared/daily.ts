@@ -1,4 +1,5 @@
 import type { Condition } from './types.ts';
+import { hash32 } from './rng.ts';
 
 export const APP_SALT = 'untracked/v1';
 const DAY_MS = 86_400_000;
@@ -26,6 +27,18 @@ export const CONDITION_LABEL: Record<Condition, string> = {
   bluebird: 'Bluebird',
   storm: 'Storm Day',
   big: 'Big Mountain',
+};
+
+/** Bluebird days rotate the light: the same sky for everyone that day. Art only, never scoring. */
+export type Sky = 'midday' | 'golden' | 'dusk' | 'night';
+const SKIES: readonly Sky[] = ['midday', 'golden', 'dusk', 'night'];
+export const skyFor = (dayId: string): Sky | null =>
+  conditionFor(dayId) === 'bluebird' ? SKIES[hash32(`${APP_SALT}:${dayId}:sky`) % SKIES.length]! : null;
+export const SKY_LABEL: Record<Sky, string> = { midday: 'Midday', golden: 'Golden hour', dusk: 'Dusk', night: 'Night' };
+/** "Bluebird · Dusk", or just the condition on storm and big-mountain days. */
+export const dayLabel = (dayId: string, condition: Condition): string => {
+  const sky = condition === 'bluebird' ? skyFor(dayId) : null;
+  return sky ? `${CONDITION_LABEL[condition]} · ${SKY_LABEL[sky]}` : CONDITION_LABEL[condition];
 };
 
 /** Storm days: tracks decay to 60% at the top of every UTC hour. */

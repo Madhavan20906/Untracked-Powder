@@ -2,7 +2,7 @@ import { redis } from '@devvit/web/server';
 import type { DayMeta, RecentLine, RunRecord, UserStats } from '../../shared/api.ts';
 import { EMPTY_STATS } from '../../shared/api.ts';
 import type { DayIQ } from '../../shared/api.ts';
-import { addDays, dayIdFor } from '../../shared/daily.ts';
+import { addDays, dayIdFor, dayStartMs } from '../../shared/daily.ts';
 import type { Condition } from '../../shared/types.ts';
 
 export const K = {
@@ -107,10 +107,11 @@ export async function getRecent(dayId: string, n: number): Promise<RecentLine[]>
 
 /**
  * Daily board key: Line IQ alone decides rank (ties share it; raw score depends on when you rode).
- * The fraction only orders a tie earliest-first, so Line of the Day goes to the first rider to reach the top IQ.
+ * The rest orders a tie earliest-first (Line of the Day = first rider to reach the top IQ): tenths of a second left
+ * in the UTC day, an integer ≤ 864000, so it stays exact next to iq·1e6 (a tiny ts fraction was lost to float rounding).
  * Each IQ owns the band [iq·1e6, (iq+1)·1e6), which also holds entries written before this change.
  */
-export const lbScore = (iq: number, ts: number): number => iq * 1e6 + (1 - ts / 1e13);
+export const lbScore = (iq: number, ts: number): number => iq * 1e6 + Math.ceil((dayStartMs(dayIdFor(ts)) + 86_400_000 - ts) / 100);
 export const lbBandTop = (iq: number): number => (iq + 1) * 1e6;
 
 /** Returns true if the action is allowed (at most once per `seconds`). */

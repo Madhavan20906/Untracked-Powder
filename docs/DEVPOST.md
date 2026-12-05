@@ -21,7 +21,7 @@ Dead ends are real: trees can box a careless line in, and the game tells you exa
 - **A streak and a 7-day chain** on every result. The feed card warns you to "ride today to keep your 6-day streak alive".
 - **Weekly standings.** Every run adds its Line IQ to the week, so a missed day costs points.
 - **Since your run.** Reopen the post and see how many riders came after you and how many of your fresh cuts are still untouched.
-- **Tomorrow is always teased.** Bluebird, Storm Day (hourly refills) or Big Mountain (20 rows, two cliffs) follow a weekly rhythm.
+- **Tomorrow is always teased.** Bluebird, Storm Day (hourly refills) or Big Mountain (20 rows, two cliffs) follow a weekly rhythm, and bluebird days rotate their light (midday, golden hour, dusk, starry night with aurora), so the mountain never looks the same two days running.
 - **u/winner's Drop.** Yesterday's Line of the Day names today's main cliff on a trail sign. You can earn a landmark.
 - **Patrol Report.** One daily comment recaps yesterday and seeds the discussion.
 - **Patrol ranks.** Days ridden, fresh cuts and Perfect Lines move you from Rookie to Legend, and your rank becomes your subreddit flair.

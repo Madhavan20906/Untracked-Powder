@@ -5,7 +5,7 @@ import { StrictMode, useEffect, useRef, useState } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { navigateTo, requestExpandedMode, showLoginPrompt } from '@devvit/web/client';
-import { addDays, CONDITION_LABEL, conditionFor } from '../shared/daily.ts';
+import { addDays, CONDITION_LABEL, conditionFor, dayLabel } from '../shared/daily.ts';
 import { decodeLine } from '../shared/encoding.ts';
 import { countdown, fmt, freshPct, postDay, postUrl, sinceYou, todayId } from './lib/game.ts';
 import { useDay } from './lib/useDay.ts';
@@ -143,7 +143,7 @@ function Inline() {
       />
       <header className="inline-top">
         <Wordmark size={narrow ? 20 : 24} />
-        <span className="chip num">#{dayNumber} · {CONDITION_LABEL[condition]}</span>
+        <span className="chip num">#{dayNumber} · {dayLabel(meta?.dayId ?? m?.dayId ?? '', condition)}</span>
       </header>
       <section className="inline-panel panel" style={narrow ? { height: panelH } : undefined}>
         {closed ? <p className="closed-banner label">This mountain is closed</p> : null}

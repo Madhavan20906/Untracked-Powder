@@ -3,6 +3,8 @@ import type { Mountain } from '../../shared/types.ts';
 import { hash32, mulberry32 } from '../../shared/rng.ts';
 import type { Rng } from '../../shared/rng.ts';
 import { canStart } from '../../shared/rules.ts';
+import { skyFor } from '../../shared/daily.ts';
+import type { Sky } from '../../shared/daily.ts';
 import { cx, cy, LODGE_ROWS } from './layout.ts';
 import type { Layout } from './layout.ts';
 import { mix, P, rgba } from './palette.ts';
@@ -24,6 +26,61 @@ export function makeCanvas(L: Layout, dpr: number): { canvas: HTMLCanvasElement;
 
 type Drawable = { y: number; draw: () => void };
 
+/** Backdrop per bluebird sky: sky gradient, sun or moon, distant ranges, off-piste snow. The ridable field is never tinted. */
+/** wash tints the sky; ambient is a faint, uniform light over the whole scene (small enough that tier contrast holds). */
+type Look = { sky: string[]; orb: string; glow: string; orbY: number; ranges: [number, string, string][]; slope: [string, string]; wash?: string; ambient?: string };
+const LOOKS: Record<Sky, Look> = {
+  midday: {
+    sky: ['#0E1A2B', '#24446E', '#6E9BC9', '#C4DAEE'], orb: '#FFF8EA', glow: 'rgba(255, 246, 226, 0.55)', orbY: 0.32,
+    ranges: [[0.8, '#7FA3C9', 'rgba(240,246,252,0.9)'], [0.5, '#4E6F98', 'rgba(245,248,252,0.95)']], slope: ['#C6D5E6', '#B7C8DC'],
+  },
+  golden: {
+    sky: ['#1B2A4A', '#4A5C8C', '#E0A06C', '#F6D7A6'], orb: '#FFE3A8', glow: 'rgba(255, 210, 140, 0.6)', orbY: 0.62,
+    ranges: [[0.8, '#A48F9E', 'rgba(255,236,208,0.92)'], [0.5, '#6E6A8C', 'rgba(255,240,222,0.95)']], slope: ['#D3D2DC', '#BFC5D6'],
+    wash: 'rgba(255, 186, 110, 0.10)', ambient: 'rgba(255, 170, 90, 0.07)',
+  },
+  dusk: {
+    sky: ['#120F2A', '#3B2E5E', '#A8607E', '#E9A48F'], orb: '#FFC9AE', glow: 'rgba(255, 170, 150, 0.5)', orbY: 0.8,
+    ranges: [[0.8, '#73628F', 'rgba(242,214,230,0.86)'], [0.5, '#4A4472', 'rgba(246,226,236,0.9)']], slope: ['#C9C6DC', '#B3B4CE'],
+    wash: 'rgba(190, 120, 170, 0.10)', ambient: 'rgba(150, 90, 170, 0.07)',
+  },
+  night: {
+    sky: ['#040914', '#0A1730', '#16305A', '#2C4C78'], orb: '#EEF3FF', glow: 'rgba(196, 218, 255, 0.35)', orbY: 0.3,
+    ranges: [[0.8, '#2E4566', 'rgba(205,220,240,0.78)'], [0.5, '#22385A', 'rgba(215,228,245,0.86)']], slope: ['#A9BBD2', '#98ABC5'],
+    wash: 'rgba(40, 70, 130, 0.12)', ambient: 'rgba(30, 60, 130, 0.10)',
+  },
+};
+
+/** Night sky: fixed stars and two faint aurora ribbons, all seeded so the feed card and game match. */
+function nightSky(ctx: CanvasRenderingContext2D, L: Layout, rng: Rng, skyBottom: number): void {
+  for (let i = 0; i < 90; i++) {
+    const x = rng() * L.w, y = rng() * skyBottom * 0.95, r = rng() < 0.12 ? 1.4 : 0.8;
+    ctx.fillStyle = `rgba(235, 242, 255, ${(0.35 + rng() * 0.6).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  for (const [y0, hue, a] of [[0.18, 'rgba(110, 255, 196,', 0.16], [0.32, 'rgba(120, 190, 255,', 0.12]] as const) {
+    const y = skyBottom * y0;
+    const g = ctx.createLinearGradient(0, y - skyBottom * 0.16, 0, y + skyBottom * 0.16);
+    g.addColorStop(0, `${hue} 0)`);
+    g.addColorStop(0.5, `${hue} ${a})`);
+    g.addColorStop(1, `${hue} 0)`);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-10, y);
+    const k = rng() * 0.2;
+    ctx.bezierCurveTo(L.w * (0.25 + k), y - skyBottom * 0.22, L.w * (0.6 - k), y + skyBottom * 0.22, L.w + 10, y - skyBottom * 0.05);
+    ctx.lineTo(L.w + 10, y + skyBottom * 0.14);
+    ctx.bezierCurveTo(L.w * 0.6, y + skyBottom * 0.34, L.w * 0.3, y - skyBottom * 0.08, -10, y + skyBottom * 0.14);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 /** Static mountain art, drawn once per mountain + size. */
 export function renderTerrain(m: Mountain, L: Layout, dpr: number, signName: string): Terrain {
   const { canvas, ctx } = makeCanvas(L, dpr);
@@ -31,6 +88,7 @@ export function renderTerrain(m: Mountain, L: Layout, dpr: number, signName: str
   const { cw, ch } = L;
   const top = L.y0, bot = L.y0 + L.H * ch, left = L.x0, right = L.x0 + L.W * cw;
   const storm = m.condition === 'storm', big = m.condition === 'big';
+  const look = LOOKS[skyFor(m.dayId) ?? 'midday'];
   const crest = top - ch * 0.32;
 
   // ── sky
@@ -39,19 +97,21 @@ export function renderTerrain(m: Mountain, L: Layout, dpr: number, signName: str
     ? ['#2E3B4E', '#56677D', '#8E9DB2', '#BAC6D6']
     : big
       ? ['#15233B', '#3F4F7E', '#C98E93', '#F3C9BC']
-      : ['#0E1A2B', '#24446E', '#6E9BC9', '#C4DAEE'];
+      : look.sky;
   skyStops.forEach((s, i) => sky.addColorStop(i / 3, s));
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, L.w, crest + ch * 1.2);
+  if (!storm && !big && look === LOOKS.night) nightSky(ctx, L, mulberry32(hash32(`${m.dayId}:stars`)), crest);
 
   if (!storm) {
-    const sx = L.w * 0.44, sy = Math.max(ch * 0.5, crest * 0.32), sr = ch * 0.42;
+    const sx = L.w * 0.44, sy = Math.max(ch * 0.5, crest * (big ? 0.32 : look.orbY)), sr = ch * 0.42;
     const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr * 4);
-    glow.addColorStop(0, 'rgba(255, 246, 226, 0.55)');
-    glow.addColorStop(1, 'rgba(255, 246, 226, 0)');
+    const glowColor = big ? 'rgba(255, 246, 226, 0.55)' : look.glow;
+    glow.addColorStop(0, glowColor);
+    glow.addColorStop(1, glowColor.replace(/[\d.]+\)$/, '0)'));
     ctx.fillStyle = glow;
     ctx.fillRect(sx - sr * 4, sy - sr * 4, sr * 8, sr * 8);
-    ctx.fillStyle = big ? '#FFE2C8' : '#FFF8EA';
+    ctx.fillStyle = big ? '#FFE2C8' : look.orb;
     ctx.beginPath();
     ctx.arc(sx, sy, sr, 0, Math.PI * 2);
     ctx.fill();
@@ -63,7 +123,7 @@ export function renderTerrain(m: Mountain, L: Layout, dpr: number, signName: str
     ? [[0.75, '#7F8EA3', 'rgba(220,228,238,0.75)'], [0.45, '#66778E', 'rgba(230,236,244,0.85)']]
     : big
       ? [[0.8, '#8C8BB0', 'rgba(255,214,204,0.9)'], [0.5, '#5D6690', 'rgba(255,232,224,0.95)']]
-      : [[0.8, '#7FA3C9', 'rgba(240,246,252,0.9)'], [0.5, '#4E6F98', 'rgba(245,248,252,0.95)']];
+      : look.ranges;
   for (const [hScale, body, cap] of ranges) {
     const pts: { x: number; y: number }[] = [];
     const n = 7 + Math.floor(rng() * 4);
@@ -110,10 +170,10 @@ export function renderTerrain(m: Mountain, L: Layout, dpr: number, signName: str
   }
 
   // ── mountain body: summit crest with shoulders falling away on both sides
-  const slopeTop = storm ? '#B9C6D6' : '#C6D5E6';
+  const slopeTop = storm ? '#B9C6D6' : big ? '#C6D5E6' : look.slope[0];
   const body = ctx.createLinearGradient(0, crest, 0, L.h);
   body.addColorStop(0, slopeTop);
-  body.addColorStop(1, storm ? '#AEBBCC' : '#B7C8DC');
+  body.addColorStop(1, storm ? '#AEBBCC' : big ? '#B7C8DC' : look.slope[1]);
   ctx.fillStyle = body;
   ctx.beginPath();
   ctx.moveTo(-10, crest + ch * 3.2);
@@ -191,6 +251,12 @@ export function renderTerrain(m: Mountain, L: Layout, dpr: number, signName: str
     ctx.restore();
   }
 
+  // the day's light over everything outside the ridable field's own colours (golden, dusk and night tint the air)
+  if (!storm && !big && look.wash) {
+    ctx.fillStyle = look.wash;
+    ctx.fillRect(0, 0, L.w, crest + ch * 1.2);
+  }
+
   // sun from the upper left
   const light = ctx.createLinearGradient(left, top, right, bot);
   light.addColorStop(0, 'rgba(255,255,255,0.22)');
@@ -198,6 +264,10 @@ export function renderTerrain(m: Mountain, L: Layout, dpr: number, signName: str
   light.addColorStop(1, 'rgba(70,100,150,0.10)');
   ctx.fillStyle = light;
   ctx.fillRect(0, crest, L.w, L.h - crest);
+  if (!storm && !big && look.ambient) {
+    ctx.fillStyle = look.ambient;
+    ctx.fillRect(0, 0, L.w, L.h);
+  }
 
   // boundary ridges: soft, hand-drawn edges so the play area reads as terrain, not a box
   for (const side of [-1, 1]) {

@@ -42,7 +42,7 @@ Per ridden cell: `10 × depth × freshness × (1 + 0.5 × carveChain)`. Snow dep
 
 | Day (UTC) | Condition |
 |---|---|
-| Mon, Wed, Fri, Sun | **Bluebird**: standard 9×16 mountain |
+| Mon, Wed, Fri, Sun | **Bluebird**: standard 9×16 mountain. The light changes daily: midday, golden hour, dusk, or a starry night with aurora (art only, the same sky for everyone) |
 | Tue, Thu | **Storm Day**: snow keeps falling; every hour all tracks decay to 60% and the mountain partly refills |
 | Sat | **Big Mountain**: 9×20, two cliff bands, more stashes, alpenglow |
 
