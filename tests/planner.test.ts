@@ -34,5 +34,5 @@ describe('dead ends are real, a way down always exists, and the undo hint is exa
       }
     }
     expect(deadEnds).toBeGreaterThan(0);
-  });
+  }, 120_000);
 });

@@ -15,7 +15,7 @@ export type Mountain = {
   h: number;
   /** kind[r * w + c] */
   kind: CellKind[];
-  /** depth[r * w + c]: 1–2 snow, 3 stash, 0 blocked/cliff */
+  /** depth[r * w + c]: 1–2 snow, STASH_DEPTH (8) stash, 0 blocked/cliff */
   depth: number[];
   /** raw 0..1 depth noise per cell, used for terrain shading only */
   shade: number[];

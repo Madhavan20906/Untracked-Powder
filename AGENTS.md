@@ -3,21 +3,22 @@ You are writing a Devvit web application that will be executed on Reddit.com.
 ## Tech Stack
 
 - **Frontend**: React 19, Tailwind CSS 4, Vite
-- **Backend**: Node.js v22 serverless environment (Devvit), Hono, TRPC
-- **Communication**: tRPC v11 for end-to-end type safety
+- **Backend**: Node.js serverless environment (Devvit), Hono
+- **Communication**: plain `fetch` to Hono routes under `/api` (`src/server/routes/api.ts`); request/response types live in `src/shared/api.ts`
 
 ## Layout & Architecture
 
 - `/src/server`: **Backend Code**. This runs in a secure, serverless environment.
-  - `trpc.ts`: Defines the API router and procedures.
   - `index.ts`: Main server entry point (Hono app).
+  - `routes/api.ts`: client API. `routes/internal.ts`: scheduler, triggers, menu.
+  - `core/`: Redis keys (`store.ts`) and daily post creation / storm refills (`days.ts`).
   - Access `redis`, `reddit`, and `context` here via `@devvit/web/server`.
 - `/src/client`: **Frontend Code**. This is executed inside of an iFrame on reddit.com
   - To add an entrypoint, create a HTML file and add to the mapping inside of `devvit.json`
   - Entrypoints:
     - `game.html`: The main React entry point (Expanded View).
-    - `splash.html`: The initial React entry point (Inline View). This will be shown in the reddit.com feed. Please keep it fast and keep heavy dependencies inside of `game.html`
-- `/src/shared`: **Shared Code**. Code to share between the client and server
+    - `inline.html`: The feed card (Inline View, `default` entrypoint). Keep it fast.
+- `/src/shared`: **Shared Code**. Rules, solver, generator and API types used by both client and server
 
 ## Frontend
 
@@ -34,9 +35,10 @@ You are writing a Devvit web application that will be executed on Reddit.com.
 
 ## Commands
 
-- `npm run type-check`: Check typescript types
+- `npm run test:types`: Check typescript types
 - `npm run lint`: Check the linter
 - `npm run test -- my-file-name`: Run tests isolated to a file
+- `npm run build` before any `devvit upload` (upload does not build)
 
 ## Code Style
 

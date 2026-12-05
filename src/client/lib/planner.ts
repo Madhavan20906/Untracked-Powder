@@ -48,7 +48,7 @@ export function nearestGate(m: Mountain, c: number): number | null {
   return best;
 }
 
-/** True when the line end sits 1–3 rows above a cliff in its column without enough speed yet. */
+/** True when the line end sits 1–3 rows above a cliff in its column (time to build speed). */
 export function nearCliff(m: Mountain, cols: readonly number[]): boolean {
   const r = cols.length - 1, c = cols[r]!;
   for (let k = 1; k <= 3; k++) if (r + k < m.h && isCliffAt(m, r + k, c)) return true;

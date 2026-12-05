@@ -17,7 +17,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
         <ol className="intro-steps">
           <li>
             <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M12 4v6M28 4v6" stroke="#0E1A2B" strokeWidth="2" /><path d="M20 10c0 8 9 8 9 15s-9 6-9 12" stroke="#FF5A1F" strokeWidth="3.5" fill="none" strokeLinecap="round" /></svg>
-            <span><b>Draw your line.</b> Drag from a flag at the top down to the lodge.</span>
+            <span><b>Draw your line.</b> Drag from a gate at the top down to the lodge.</span>
           </li>
           <li>
             <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6l2.5 7.5L30 16l-7.5 2.5L20 26l-2.5-7.5L10 16l7.5-2.5z" fill="#8FB8DE" /><ellipse cx="20" cy="33" rx="12" ry="4" fill="#BFE3FF" /></svg>

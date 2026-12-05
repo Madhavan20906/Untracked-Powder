@@ -49,7 +49,7 @@ export function useDay(pd: FtPostData | null, animate: RefObject<Animate | null>
       setError(null);
       return res;
     } catch {
-      setError('Lift is on wind hold. Pull to retry in a moment.');
+      setError('Lift is on wind hold. Retry in a moment.');
       return null;
     }
   }, []);

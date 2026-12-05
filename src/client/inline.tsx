@@ -73,7 +73,7 @@ function Inline() {
   const stats = (
     <p className="inline-stats num">
       {riders === 0 ? (
-        <span>Untouched. Be the first line on Reddit today.</span>
+        <span>{closed ? 'Nobody rode this mountain.' : 'Untouched. Be the first line on Reddit today.'}</span>
       ) : (
         <>
           <span>{fmt(riders)} rider{riders === 1 ? '' : 's'}</span>

@@ -14,7 +14,7 @@ Every day at 00:00 UTC a new mountain is posted to the subreddit. You get one ru
 
 The twist is that **every redditor who rode before you left tracks, and tracked snow is worth less.** The obvious line is tracked out within the hour, so the best line keeps moving all day. By evening the post is a heatmap of hundreds of grooves: the subreddit's collective line choice, visible right in the feed.
 
-Dead ends are real: trees can box a careless line in, and the game tells you exactly how many steps to back up. Undo is free to use but every erased step is counted as a *rewind*, and there is no live score to probe, so a **Clean line** (zero rewinds) means you read the mountain, not brute-forced it. Every mountain is generated and validated to have 4+ finishing gates and 3 genuinely different near-best lines.
+Dead ends are real: trees can box a careless line in, and the game tells you exactly how many steps to back up. Undo is free to use but every erased step is counted as a *rewind*, and no points are shown while you plan, so a **Clean line** (zero rewinds) means you read the mountain, not brute-forced it. Every mountain is generated and validated to have 4+ finishing gates and 3 genuinely different near-best lines.
 
 ## Why you come back tomorrow
 - **One run a day.** The scarcity is the point; tomorrow is a new mountain.
@@ -38,8 +38,8 @@ Freshness tiers scale with the day's rider count (fresh / soft ≤8% / chopped �
 - **Devvit Web:** a Hono server with Redis, realtime, the scheduler and Reddit APIs; a React UI; a custom Canvas2D renderer. Every tree, cliff, cornice, lodge and groove is drawn in code.
 - **Deterministic shared rules.** Client and server import the same rules, generator and solver. The feed card draws today's mountain from `postData` before any network call. The server is authoritative and re-scores every line.
 - **Exact DP solver** over row × column × last move × carve chain × speed × jumped. It is verified against brute force on 200 random grids.
-- **Solver-validated generator.** It is seeded per day and rejects mountains that are too easy, too straight or lack alternatives. 365 consecutive days validate in CI.
-- **Calibration by simulation.** 8 days × 300 simulated riders using four strategies. Our first scoring let random lines reach ~70 IQ, so we retuned it until random lines scored 47, careful planners 87, and solver-optimal 100. The best line drifts 54–97% of its cells by rider 50, and late riders still find 17% fresh-or-soft snow.
+- **Solver-validated generator.** It is seeded per day and rejects mountains that are too easy, too straight or lack alternatives. 365 consecutive days validate in the test suite.
+- **Calibration by simulation.** 6 days × 300 simulated riders using four strategies. Our first scoring let random lines reach ~70 IQ, so we retuned it until random lines scored 49, careful planners 89, and solver-optimal 100. By rider 50 the best line has moved 91% of its cells, and rider 300 still finds 16% fresh-or-soft snow.
 
 ## Challenges
 - Making the crowd mechanic fun rather than punishing, which is why alternatives are validated and IQ is graded at drop time.

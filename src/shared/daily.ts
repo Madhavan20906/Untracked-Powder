@@ -28,12 +28,6 @@ export const CONDITION_LABEL: Record<Condition, string> = {
   big: 'Big Mountain',
 };
 
-export const CONDITION_BLURB: Record<Condition, string> = {
-  bluebird: 'Clear skies. Tracks stay put all day.',
-  storm: 'Snow keeps falling. Every hour the mountain partly refills.',
-  big: 'Twenty rows, two cliff bands, more stashes.',
-};
-
 /** Storm days: tracks decay to 60% at the top of every UTC hour. */
 export const STORM_KEEP = 0.6;
 

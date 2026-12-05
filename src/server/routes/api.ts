@@ -252,10 +252,11 @@ api.post('/onboarded', async (c) => {
 api.get('/leaderboard', async (c) => {
   const userId = context.userId;
   if (c.req.query('kind') === 'streaks') {
-    const top = await redis.zRange(K.streaks, 0, 9, { by: 'rank', reverse: true });
+    // broken streaks stay in the set until the rider rides again, so scan past them
+    const top = await redis.zRange(K.streaks, 0, 99, { by: 'rank', reverse: true });
     const rows: StreakRow[] = [];
     for (const t of top) {
-      if (t.score < 1) continue;
+      if (rows.length === 10 || t.score < 2) break;
       const [name, last] = await redis.hMGet(K.user(t.member), ['name', 'lastDayId']);
       const today = dayIdFor(Date.now());
       if (last !== today && last !== addDays(today, -1)) continue; // broken streak

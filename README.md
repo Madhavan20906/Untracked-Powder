@@ -17,7 +17,7 @@ A daily powder-line puzzle for Reddit, built on Devvit Web. Every day at 00:00 U
 - **Draw your line.** Drag from a gate down to the lodge. One cell per row: straight, or one column across. Rings show your legal next moves. Read ahead: trees can box you into a dead end, and the game tells you how many steps to undo. Every mountain is generated with several genuinely different lines to the lodge.
 - **Read the snow.** Fresh snow scores full. Soft, chopped and tracked-out snow score less. Powder stashes are deep.
 - **Carve or fly.** Back-to-back S-turns build a carve combo. Two straight cells give you the speed to jump a cliff.
-- **Rewinds count.** Undo is always there, but every step you erase is counted. There is no live score to probe: read the mountain, and a no-undo run earns a **Clean line** badge on your result and your shared comment.
+- **Rewinds count.** Undo is always there, but every step you erase is counted. No points are shown while you plan: read the mountain, and a no-undo run earns a **Clean line** badge on your result and your shared comment.
 - **Drop in.** Watch your run, then see your **Line IQ**.
 
 ## Scoring
@@ -63,7 +63,7 @@ Per ridden cell: `10 × depth × freshness × (1 + 0.5 × carveChain)`. Snow dep
 - **u/winner's Drop.** Yesterday's Line of the Day names today's main cliff on a trail sign.
 - **Patrol Report.** One daily comment on the new post summarises yesterday.
 - **Spoiler-free share cards.** One emoji per row shows the quality of your line, not the route.
-- **Streak flair** (optional, set by mods), **snoovatar badges**, and a **Join the patrol** subscribe prompt after your run.
+- **Patrol flair** (rank + live streak; mods can switch it off), **snoovatar badges**, and a **Join the patrol** subscribe prompt after your run.
 
 ## Tech
 
@@ -75,15 +75,15 @@ Per ridden cell: `10 × depth × freshness × (1 + 0.5 × carveChain)`. Snow dep
 
 ## Calibration
 
-`npm run simulate` runs 8 days × 300 simulated riders with a mix of strategies: 30% solver-optimal, 40% noisy planners, 20% follow the most-tracked line, 10% random. It was used to tune the constants above:
+`npm run simulate` runs 6 days × 300 simulated riders with a mix of strategies: 30% solver-optimal, 40% noisy planners, 20% follow the most-tracked line, 10% random. It was used to tune the constants above:
 
 | Metric | Result | Target |
 |---|---|---|
-| Best line differs from rider 1's best, by rider 50 | 54–97% of cells | ≥30% |
-| Median Line IQ: random / follower / noisy planner / optimal | 47 / 55 / 87 / 100 | random < 50, optimal 100 |
-| Rideable cells still fresh-or-soft at rider 300 | 17% | ≥15% |
+| Best line differs from rider 1's best, by rider 50 | 91% of cells | ≥30% |
+| Median Line IQ: random / follower / noisy planner / optimal | 49 / 54 / 89 / 100 | random < 50, optimal 100 |
+| Rideable cells still fresh-or-soft at rider 300 | 16% | ≥15% |
 
-Raw curve: [`docs/calibration.csv`](docs/calibration.csv). The scoring constants (carve +50%, stash depth 8, air 150, harsher freshness tiers) were changed from the first draft because random lines scored about 70 IQ under it.
+Raw curve: [`docs/calibration.csv`](docs/calibration.csv), summary: [`docs/calibration.txt`](docs/calibration.txt). The scoring constants (carve +50%, stash depth 8, air 150, harsher freshness tiers) were changed from the first draft because random lines scored about 70 IQ under it.
 
 ## Running locally
 

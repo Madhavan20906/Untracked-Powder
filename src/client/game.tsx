@@ -22,7 +22,6 @@ import { gates, nearCliff, nearestGate, popStep, stateOf, tryStep, undosToEscape
 import { useDay } from './lib/useDay.ts';
 import type { Animate } from './lib/useDay.ts';
 import type { Stage } from './render/stage.ts';
-import { TIER_COLORS } from './render/palette.ts';
 import { MountainCanvas } from './ui/MountainCanvas.tsx';
 import { CountUp, Icon, WeekChain } from './ui/bits.tsx';
 import { Intro } from './ui/Intro.tsx';
@@ -228,9 +227,7 @@ function Game() {
     for (let r = prev.length; r < next.length; r++) {
       const cell = sc.cells[r];
       if (!cell || cell.jump) continue;
-      const prevCell = sc.cells[r - 1];
-      const pts = Math.round(cell.units / 100);
-      stage.current?.addFloat(r, cell.col, prevCell?.jump ? `+${pts} AIR` : `+${pts}`, prevCell?.jump ? '#FFB547' : TIER_COLORS[cell.tier] === '#F5F8FC' ? '#FFFFFF' : TIER_COLORS[cell.tier]);
+      // no points shown while planning: there is no live score to probe
       if (cell.tier > 0) hintOnce('tracked');
       if (cell.chain >= 1) {
         hintOnce('carve');
@@ -335,7 +332,7 @@ function Game() {
     if (cur.length && r >= 0 && r < cur.length && Math.abs(c - cur[r]!) <= 1) {
       let next = cur.slice(0, r + 1);
       while (next.length > 1 && m.kind[(next.length - 1) * m.w + next[next.length - 1]!] === 4) next = next.slice(0, -1);
-      setCols(next);
+      rewindTo(next);
       dragging.current = true;
       (e.target as Element).setPointerCapture?.(e.pointerId);
       extendTo(p);
@@ -576,6 +573,7 @@ function Game() {
   const since = result && !result.practice && init?.isToday && m ? sinceYou(m, init.tracks, init.riders, { line: result.encoded, rowTiers: result.rowTiers, riderNo: result.riderNo }) : null;
   const patrol = rankFor(init?.me.stats ?? { runs: 0, freshCutsTotal: 0, perfects: 0 });
   const trend = iqTrend(init?.me.history ?? []);
+  const nextHour = (Math.floor(Date.now() / 3_600_000) + 1) * 3_600_000;
   const tickerOn = !isPractice && day.ticker && (init?.riders ?? 0) >= 3 && Date.now() - day.ticker.ts < 6000;
 
   return (
@@ -599,7 +597,7 @@ function Game() {
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <span className="chip num">#{dayNumber} · {CONDITION_LABEL[condition]}</span>
             {isPractice ? <span className="chip" style={{ background: 'var(--lodge)', color: 'var(--night)' }}>Practice · not ranked</span> : null}
-            {!isPractice && init?.nextStormAt ? <span className="chip num">Refill in {countdown((Math.floor(Date.now() / 3_600_000) + 1) * 3_600_000 - Date.now())}</span> : null}
+            {!isPractice && init?.nextStormAt && nextHour < init.nextDayAt ? <span className="chip num">Refill in {countdown(nextHour - Date.now())}</span> : null}
           </div>
         </div>
         <div className="hud-actions">
@@ -636,9 +634,11 @@ function Game() {
             </div>
             <button className="btn btn-quiet dir" onClick={undo} aria-label="Undo" disabled={!cols.length}><Icon name="undo" /></button>
             <button className="btn btn-quiet" onClick={() => rewindTo([])} disabled={!cols.length}>Clear</button>
-            <button className="btn btn-primary grow" onClick={() => void drop()} disabled={!complete}>
-              {!isPractice && init && !init.me.loggedIn ? 'Log in' : complete ? 'Drop in' : `${cols.length}/${m.h}`}
-            </button>
+            {!isPractice && init && !init.me.loggedIn ? (
+              <button className="btn btn-primary grow" onClick={() => showLoginPrompt()}>Log in to ride</button>
+            ) : (
+              <button className="btn btn-primary grow" onClick={() => void drop()} disabled={!complete}>{complete ? 'Drop in' : `${cols.length}/${m.h}`}</button>
+            )}
           </div>
         </section>
       ) : null}
@@ -676,7 +676,7 @@ function Game() {
               {!result.practice && rankUp ? <span className="result-badge">Rank up: {rankUp}</span> : null}
               {!result.practice && result.ridersBefore === 0 ? <span className="result-badge">First chair</span> : null}
               {result.rewinds === 0 ? <span className="result-badge">Clean line</span> : result.rewinds ? <span className="label">{rewindText(result.rewinds)}</span> : null}
-              {result.freshCuts > 0 ? <span className="label" style={{ color: 'var(--stash)' }}>You were first on {result.freshCuts} cell{result.freshCuts === 1 ? '' : 's'}</span> : null}
+              {!result.practice && result.freshCuts > 0 ? <span className="label" style={{ color: 'var(--stash)' }}>You were first on {result.freshCuts} cell{result.freshCuts === 1 ? '' : 's'}</span> : null}
               {!result.practice ? (
                 <span className="result-streak"><WeekChain history={(init?.me.history ?? []).slice(-7)} /> {result.streak}-day streak</span>
               ) : null}
@@ -738,7 +738,7 @@ function Game() {
         <aside className="side panel" onPointerDown={(e) => e.stopPropagation()}>
           <h2 className="display">Today on the hill</h2>
           <p className="num" style={{ margin: 0, color: 'var(--muted)' }}>
-            {init ? (init.riders === 0 ? 'Untouched. Be the first line on Reddit today.' : `${fmt(init.riders)} riders · ${m ? freshPct(m, init.tracks) : 0}% still fresh`) : 'Reading the snow…'}
+            {init ? (init.riders === 0 ? (init.isToday ? 'Untouched. Be the first line on Reddit today.' : 'Nobody rode this mountain.') : `${fmt(init.riders)} riders · ${m ? freshPct(m, init.tracks) : 0}% still fresh`) : 'Reading the snow…'}
           </p>
           <ul className="side-feed" aria-label="Latest riders">
             {(init?.recent ?? []).slice(-5).reverse().map((r) => <li key={`${r.u}${r.ts}`}>u/{r.u} dropped in · <span className="num">{r.iq} IQ</span></li>)}

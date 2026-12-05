@@ -3,13 +3,12 @@ import type { CellScore, LineScore, Mountain, Tier } from './types.ts';
 
 /** Freshness multiplier ×100 per tier. Tuned with scripts/simulate.ts. */
 export const F100: readonly number[] = [100, 60, 30, 10];
-export const TIER_NAMES = ['Fresh', 'Soft', 'Chopped', 'Tracked out'] as const;
 export const MAX_CHAIN = 5;
 export const JUMP_SPEED = 2;
 /** air bonus = AIR × F(landing) points */
 export const AIR = 150;
 
-/** Tier thresholds as a share of today's riders (tuned: late riders keep ~20% fresh-or-soft snow). */
+/** Tier thresholds as a share of today's riders (tuned: rider 300 still finds ~16% fresh-or-soft snow). */
 export const SOFT_SHARE = 0.08, CHOP_SHARE = 0.25;
 export function tierOf(t: number, riders: number): Tier {
   if (t <= 0) return 0;
@@ -80,7 +79,6 @@ export function nextState(s: RideState, dc: number): RideState & { carve: boolea
   return { lastDc: dc, chain: carve ? Math.min(MAX_CHAIN, s.chain + 1) : 0, speed: 0, carve };
 }
 
-/** Points ×100 for riding a cell. */
 /** Carve bonus per chain step, in tenths (5 → +50% per carve, ×3.5 at chain 5). Tuned by scripts/simulate.ts. */
 export const CHAIN_STEP = 5;
 /** Depth of a powder stash (snow is 1–2). */

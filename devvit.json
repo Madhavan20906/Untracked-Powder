@@ -68,8 +68,8 @@
     "subreddit": {
       "streakFlair": {
         "type": "boolean",
-        "label": "Award streak flair",
-        "helpText": "Show each rider's Untracked streak as user flair",
+        "label": "Award patrol flair",
+        "helpText": "Show each rider's patrol rank (and live streak) as user flair",
         "defaultValue": true
       }
     }

@@ -17,6 +17,3 @@ export function parseCols(v: unknown, w: number, h: number): number[] | null {
   }
   return out;
 }
-
-/** Per-row emoji for the spoiler-free share card. */
-export const SHARE_EMOJI = { fresh: '✨', soft: '❄️', chopped: '🌫️', tracked: '🟫', air: '🪂', finish: '🏁' } as const;
