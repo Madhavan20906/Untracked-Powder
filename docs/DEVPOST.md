@@ -29,7 +29,7 @@ Dead ends are real: trees can box a careless line in, and the game tells you exa
 - **Hall of Fame.** Each mountain keeps its Line of the Day forever.
 
 ## Line IQ: fair at 00:01 or 23:59
-Your raw score depends on when you ride, so you're graded on **Line IQ**: your score as a percentage of the best line that was *still possible when you dropped in*. The server runs an exact solver on the snow at your drop time. Afterwards you can toggle a ghost of the line you could have had.
+Your raw score depends on when you ride, so you're graded on **Line IQ**: your score as a percentage of the best line that was *still possible when you dropped in*. The server runs an exact solver on the snow at your drop time. Afterwards you can toggle a ghost of the line you could have had. The leaderboard ranks by Line IQ alone and equal IQ shares a rank, so an early rider's bigger raw score never outranks a late rider's equally good read. Today's scores unlock after your own run; the grooves stay public because they *are* the puzzle.
 
 ## How the crowd changes the puzzle
 Freshness tiers scale with the day's rider count (fresh / soft ≤8% / chopped ≤25% / tracked out). The generator only ships mountains with at least three strong, genuinely different lines, so tracking out line #1 creates real alternatives instead of a dead end.

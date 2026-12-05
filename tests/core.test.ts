@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CLIFF, ROCK, SNOW, STASH, TREE } from '../src/shared/types.ts';
 import type { CellKind, Mountain, Tier } from '../src/shared/types.ts';
+import { sharedRanks } from '../src/shared/api.ts';
 import { STASH_DEPTH, firstIllegalRow, isCompleteLine, lineIQ, scoreLine, stepFail, tierOf, tiersFor, f100For, trackedCount } from '../src/shared/rules.ts';
 import { kBestDiverse, overlap, solve, trueUnits } from '../src/shared/solver.ts';
 import { buildMountain, generateDay, validate } from '../src/shared/generator.ts';
@@ -212,5 +213,12 @@ describe('result card: tracked cells', () => {
     expect(trackedCount('')).toBe(0);
     expect(trackedCount('0000j0')).toBe(0);
     expect(trackedCount('0123j3')).toBe(4);
+  });
+});
+
+describe('leaderboard: Line IQ alone decides rank', () => {
+  it('equal values share a rank', () => {
+    expect(sharedRanks([100, 100, 97, 97, 90])).toEqual([1, 1, 3, 3, 5]);
+    expect(sharedRanks([])).toEqual([]);
   });
 });

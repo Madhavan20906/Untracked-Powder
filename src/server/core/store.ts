@@ -105,8 +105,13 @@ export async function getRecent(dayId: string, n: number): Promise<RecentLine[]>
   return rows.map((r) => parseRecent(r.member)).filter((r): r is RecentLine => r !== null).reverse();
 }
 
-/** lineIQ desc, then score desc, then earlier. */
-export const lbScore = (iq: number, score: number, ts: number): number => iq * 1e6 + score * 10 + (1 - ts / 1e13);
+/**
+ * Daily board key: Line IQ alone decides rank (ties share it; raw score depends on when you rode).
+ * The fraction only orders a tie earliest-first, so Line of the Day goes to the first rider to reach the top IQ.
+ * Each IQ owns the band [iq·1e6, (iq+1)·1e6), which also holds entries written before this change.
+ */
+export const lbScore = (iq: number, ts: number): number => iq * 1e6 + (1 - ts / 1e13);
+export const lbBandTop = (iq: number): number => (iq + 1) * 1e6;
 
 /** Returns true if the action is allowed (at most once per `seconds`). */
 export async function rateOk(userId: string, action: string, seconds: number): Promise<boolean> {

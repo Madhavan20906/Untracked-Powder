@@ -1,6 +1,7 @@
 // DEV PREVIEW ONLY. Mocks the server so every screen can be designed and screenshotted locally.
 // Simulated riders here exist only in this harness; the shipped app never fabricates activity.
 // Query: ?view=inline|game  &riders=N  &ran=1  &day=YYYY-MM-DD  &live=1  &anon=1  &closed=1
+import { sharedRanks } from '../../shared/api.ts';
 import type { InitResponse, LbRow, RecentLine, RunResult } from '../../shared/api.ts';
 import { addDays, dayIdFor, nextDayAt } from '../../shared/daily.ts';
 import { encodeLine } from '../../shared/encoding.ts';
@@ -57,12 +58,12 @@ function runFor(cols: number[]): RunResult {
   cols.forEach((c, r) => { if (m.kind[r * m.w + c] !== CLIFF) tracks[r * m.w + c]!++; });
   riders++;
   lb.push({ rank: 0, u: 'you', iq, score: mine.score, line: encodeLine(cols), me: true });
-  const sorted = [...lb].sort((a, b) => b.iq - a.iq || b.score - a.score);
+  const sorted = [...lb].sort((a, b) => b.iq - a.iq);
   return {
     u: 'you', line: encodeLine(cols), score: mine.score, iq, best: bestScore, bestLine: encodeLine(best.cols), freshCuts: mine.freshCuts,
     freshPct: mine.freshPct, carves: mine.carves, jumps: mine.jumps, riderNo: riders, ridersBefore: before,
     rowTiers: mine.cells.map((c) => (c.jump ? 'j' : String(c.tier))).join(''), ts: Date.now(),
-    rank: sorted.findIndex((r) => r.me) + 1, riders, streak: 4, week: 3 * 80 + iq, weekRank: 3,
+    rank: sorted.findIndex((r) => r.iq === iq) + 1, riders, streak: 4, week: 3 * 80 + iq, weekRank: 3,
   };
 }
 if (q.get('ran') === '1') {
@@ -75,9 +76,11 @@ const meta = { dayId, attempt: m.attempt, dayNumber: 12, signName: "u/couloir_ki
 (globalThis as Record<string, unknown>).__FT_POSTDATA__ = { dayId, attempt: m.attempt, dayNumber: 12, signName: meta.signName };
 
 function init(): InitResponse {
-  const sorted = [...lb].sort((a, b) => b.iq - a.iq || b.score - a.score).slice(0, 10).map((r, i) => ({ ...r, rank: i + 1 }));
+  const top = myRun || closed ? [...lb].sort((a, b) => b.iq - a.iq).slice(0, 10) : [];
+  const ranks = sharedRanks(top.map((r) => r.iq));
+  const sorted = top.map((r, i) => ({ ...r, rank: ranks[i]! }));
   const res: InitResponse = {
-    day: meta, isToday: !closed, tracks: [...tracks], riders, recent: recent.slice(-150),
+    day: meta, isToday: !closed, tracks: [...tracks], riders, recent: recent.slice(-150).map((r) => (myRun || closed ? r : { u: r.u, line: r.line, ts: r.ts })),
     me: anon ? { loggedIn: false, stats: { streak: 0, bestStreak: 0, lastDayId: '', runs: 0, sumIQ: 0, perfects: 0, freshCutsTotal: 0, onboarded: false }, history: [] }
       : { loggedIn: true, username: 'you', stats: { streak: myRun ? 4 : 3, bestStreak: 6, lastDayId: addDays(today, -1), runs: 9, sumIQ: 700, perfects: 1, freshCutsTotal: 31, onboarded: q.get('onb') !== '1' },
         history: Array.from({ length: 14 }, (_, k) => ({ dayId: addDays(today, k - 13), iq: k === 13 ? (myRun ? myRun.iq : null) : k === 8 ? null : k === 10 ? 100 : k < 7 ? 66 + k : 74 + k })) },
@@ -107,8 +110,7 @@ window.fetch = async (input: RequestInfo | URL, initArg?: RequestInit) => {
   if (path === '/api/leaderboard') {
     if (url.includes('streaks')) return json({ rows: NAMES.slice(0, 6).map((u, i) => ({ rank: i + 1, u, streak: 9 - i })) });
     if (url.includes('week')) return json({ rows: NAMES.slice(0, 6).map((u, i) => ({ rank: i + 1, u, week: 640 - i * 55, ...(i === 2 ? { me: true } : {}) })) });
-    const rows = [...lb].sort((a, b) => b.iq - a.iq || b.score - a.score).slice(0, 10).map((r, i) => ({ ...r, rank: i + 1, line: myRun ? r.line : undefined }));
-    return json({ rows });
+    return json({ rows: init().top });
   }
   if (path === '/api/archive') {
     return json({ days: [1, 2, 3, 4].map((k) => { const d = addDays(today, -k); const g = generateDay(d).mountain; return { dayId: d, dayNumber: 12 - k, name: g.name, condition: g.condition, riders: 80 + k * 13, postId: `t3_${k}`, bestU: NAMES[k] ?? 'yardsale', bestIQ: 94 + k, ...(k % 2 ? { myIQ: 70 + k * 5 } : {}) }; }) });
@@ -125,7 +127,7 @@ if (q.get('live') === '1') {
   let i = N;
   setInterval(() => {
     const r = simulateRider(i++);
-    window.dispatchEvent(new CustomEvent('ft-rt', { detail: { kind: 'run', u: r.u, line: encodeLine(r.cols), iq: r.iq, riders, ts: Date.now() } }));
+    window.dispatchEvent(new CustomEvent('ft-rt', { detail: { kind: 'run', u: r.u, line: encodeLine(r.cols), riders, ts: Date.now() } }));
   }, 2500);
 }
 

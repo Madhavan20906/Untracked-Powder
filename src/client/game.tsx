@@ -742,7 +742,7 @@ function Game() {
             {init ? (init.riders === 0 ? (init.isToday ? 'Untouched. Be the first line on Reddit today.' : 'Nobody rode this mountain.') : `${fmt(init.riders)} riders · ${m ? freshPct(m, init.tracks) : 0}% still fresh`) : 'Reading the snow…'}
           </p>
           <ul className="side-feed" aria-label="Latest riders">
-            {(init?.recent ?? []).slice(-5).reverse().map((r) => <li key={`${r.u}${r.ts}`}>u/{r.u} dropped in · <span className="num">{r.iq} IQ</span></li>)}
+            {(init?.recent ?? []).slice(-5).reverse().map((r) => <li key={`${r.u}${r.ts}`}>u/{r.u} dropped in{r.iq !== undefined ? <> · <span className="num">{r.iq} IQ</span></> : null}</li>)}
           </ul>
           <button className="btn btn-quiet" onClick={() => setSheet('lb')}>Leaderboard</button>
           <button className="btn btn-ghost" onClick={() => setSheet('archive')}>Past mountains</button>
@@ -761,7 +761,7 @@ function Game() {
       ) : null}
       {hint || deadEnd ? <div className="hint" role="status" style={{ bottom: bottomH + 16 }}>{deadEnd && m ? deadEndText(undosToEscape(m, cols)) : hint}</div> : null}
       {tickerOn && day.ticker && !hint && phase === 'plan' ? (
-        <div className="ticker num" style={{ bottom: bottomH + 14 }}>u/{day.ticker.u} dropped in · {day.ticker.iq} IQ</div>
+        <div className="ticker num" style={{ bottom: bottomH + 14 }}>u/{day.ticker.u} just dropped in</div>
       ) : null}
       {rollover ? (
         <div className="banner" role="status" onPointerDown={(e) => e.stopPropagation()}>

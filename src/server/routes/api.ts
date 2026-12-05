@@ -2,9 +2,9 @@ import { Hono } from 'hono';
 import type { Context as HonoContext } from 'hono';
 import { context, realtime, redis, reddit, settings } from '@devvit/web/server';
 import type {
-  ArchiveDay, DayData, DayMeta, InitResponse, LbRow, RealtimeMsg, RunError, RunRecord, RunResult, StreakRow, UserStats, WeekRow,
+  ArchiveDay, DayData, DayMeta, InitResponse, LbRow, RealtimeMsg, RecentLine, RunError, RunRecord, RunResult, StreakRow, UserStats, WeekRow,
 } from '../../shared/api.ts';
-import { channelFor, parseRewinds, shareCard } from '../../shared/api.ts';
+import { channelFor, parseRewinds, shareCard, sharedRanks } from '../../shared/api.ts';
 import { addDays, dayIdFor, nextDayAt, weekIdFor } from '../../shared/daily.ts';
 import { encodeLine, parseCols } from '../../shared/encoding.ts';
 import { buildMountain } from '../../shared/generator.ts';
@@ -14,7 +14,7 @@ import { solve } from '../../shared/solver.ts';
 import { CLIFF } from '../../shared/types.ts';
 import { ensureDay } from '../core/days.ts';
 import {
-  emptyStats, getHistory, getMeta, getRecent, getRiders, getRun, getStats, getTracks, K, lbScore, rateOk, RECENT_KEEP, recentMember,
+  emptyStats, getHistory, getMeta, getRecent, getRiders, getRun, getStats, getTracks, K, lbBandTop, lbScore, rateOk, RECENT_KEEP, recentMember,
 } from '../core/store.ts';
 
 export const api = new Hono();
@@ -34,31 +34,38 @@ async function dayForRequest(): Promise<DayMeta | null> {
   return ensureDay(dayIdFor(Date.now()));
 }
 
-async function topRows(dayId: string, viewer: string | undefined, revealLines: boolean): Promise<LbRow[]> {
+/** Today's board unlocks after your run (scores are spoilers); past days are always open. */
+async function topRows(dayId: string, viewer: string | undefined, unlocked: boolean): Promise<LbRow[]> {
+  if (!unlocked) return [];
   const ids = (await redis.zRange(K.lb(dayId), 0, 9, { by: 'rank', reverse: true })).map((r) => r.member);
   if (!ids.length) return [];
   const raws = await redis.hMGet(K.runs(dayId), ids);
-  return raws.flatMap((raw, i) => {
+  const rows = raws.flatMap((raw, i) => {
     if (!raw) return [];
     const r = JSON.parse(raw) as RunRecord;
-    const row: LbRow = { rank: i + 1, u: r.u, iq: r.iq, score: r.score };
+    const row: LbRow = { rank: 0, u: r.u, iq: r.iq, score: r.score, line: r.line };
     if (r.a) row.a = r.a;
-    if (revealLines) row.line = r.line;
     if (ids[i] === viewer) row.me = true;
     return [row];
   });
+  const ranks = sharedRanks(rows.map((r) => r.iq));
+  return rows.map((r, i) => ({ ...r, rank: ranks[i]! }));
 }
+
+/** Rank = 1 + riders with a strictly higher Line IQ (ties share a rank). */
+// shortcut: counts by fetching the members above you (no zCount in Devvit redis); fine at subreddit scale, use a counter if a day passes ~10k riders
+const lbRank = async (dayId: string, iq: number): Promise<number> =>
+  (await redis.zRange(K.lb(dayId), lbBandTop(iq), 1e12, { by: 'score' })).length + 1;
+
+/** Scores are hidden from the recent-grooves list until the viewer has ridden today. */
+const forViewer = (recent: RecentLine[], unlocked: boolean): RecentLine[] => (unlocked ? recent : recent.map(({ iq: _iq, ...r }) => r));
 
 async function withRank(dayId: string, userId: string, run: RunRecord, stats: UserStats): Promise<RunResult> {
   const wk = K.week(weekIdFor(dayId));
-  const [rank, total, riders, week, wRank, wTotal] = await Promise.all([
-    redis.zRank(K.lb(dayId), userId), redis.zCard(K.lb(dayId)), getRiders(dayId),
-    redis.zScore(wk, userId), redis.zRank(wk, userId), redis.zCard(wk),
-  ]);
-  return {
-    ...run, rank: rank === undefined ? total : total - rank, riders, streak: stats.streak,
-    week: week ?? 0, weekRank: wRank === undefined ? wTotal : wTotal - wRank,
-  };
+  const [rank, riders, week] = await Promise.all([lbRank(dayId, run.iq), getRiders(dayId), redis.zScore(wk, userId)]);
+  // weekly totals are integers, so "strictly higher" starts at week + 1
+  const weekRank = week === undefined ? 0 : (await redis.zRange(wk, week + 1, 1e12, { by: 'score' })).length + 1;
+  return { ...run, rank, riders, streak: stats.streak, week: week ?? 0, weekRank };
 }
 
 api.get('/init', async (c) => {
@@ -79,13 +86,14 @@ api.get('/init', async (c) => {
       isToday ? Promise.resolve(day) : getMeta(today),
       redis.get(K.refill(day.dayId)),
     ]);
+    const unlocked = Boolean(runRec) || !isToday;
     const me: InitResponse['me'] = { loggedIn: Boolean(userId), stats, history: userId ? await getHistory(userId, today) : [] };
     if (context.username) me.username = context.username;
     if (context.snoovatar) me.snoovatar = context.snoovatar;
     if (userId && runRec) me.run = await withRank(day.dayId, userId, runRec, stats);
     const res: InitResponse = {
-      day, isToday, tracks, riders, recent, me,
-      top: await topRows(day.dayId, userId, Boolean(runRec) || !isToday),
+      day, isToday, tracks, riders, recent: forViewer(recent, unlocked), me,
+      top: await topRows(day.dayId, userId, unlocked),
       serverNow: now,
       nextDayAt: nextDayAt(now),
     };
@@ -147,7 +155,7 @@ api.post('/run', async (c) => {
     await Promise.all([
       ...cols.flatMap((col, r) => (m.kind[r * m.w + col] === CLIFF ? [] : [redis.hIncrBy(K.tracks(day.dayId), String(r * m.w + col), 1)])),
       redis.hSet(K.runs(day.dayId), { [userId]: JSON.stringify(record) }),
-      redis.zAdd(K.lb(day.dayId), { member: userId, score: lbScore(iq, mine.score, now) }),
+      redis.zAdd(K.lb(day.dayId), { member: userId, score: lbScore(iq, now) }),
       redis.zAdd(K.recent(day.dayId), { member: recentMember({ ts: now, iq, line: record.line, u: username }), score: now }),
     ]);
     await redis.zRemRangeByRank(K.recent(day.dayId), 0, -RECENT_KEEP - 1);
@@ -158,7 +166,7 @@ api.post('/run', async (c) => {
     await redis.zIncrBy(K.week(weekIdFor(day.dayId)), userId, iq);
     await redis.hSet(K.user(userId), { name: username });
     try {
-      await realtime.send<RealtimeMsg>(channelFor(day.dayId), { kind: 'run', u: username, line: record.line, iq, riders: record.riderNo, ts: now });
+      await realtime.send<RealtimeMsg>(channelFor(day.dayId), { kind: 'run', u: username, line: record.line, riders: record.riderNo, ts: now });
     } catch (err) {
       console.error('[ft] realtime', err);
     }
@@ -260,16 +268,18 @@ api.get('/leaderboard', async (c) => {
       const [name, last] = await redis.hMGet(K.user(t.member), ['name', 'lastDayId']);
       const today = dayIdFor(Date.now());
       if (last !== today && last !== addDays(today, -1)) continue; // broken streak
-      const row: StreakRow = { rank: rows.length + 1, u: name ?? '', streak: t.score };
+      const row: StreakRow = { rank: 0, u: name ?? '', streak: t.score };
       if (t.member === userId) row.me = true;
       rows.push(row);
     }
-    return c.json({ rows });
+    const ranks = sharedRanks(rows.map((r) => r.streak));
+    return c.json({ rows: rows.map((r, i) => ({ ...r, rank: ranks[i]! })) });
   }
   if (c.req.query('kind') === 'week') {
     const top = await redis.zRange(K.week(weekIdFor(dayIdFor(Date.now()))), 0, 9, { by: 'rank', reverse: true });
     const names = top.length ? await Promise.all(top.map((t) => redis.hGet(K.user(t.member), 'name'))) : [];
-    const rows: WeekRow[] = top.map((t, i) => ({ rank: i + 1, u: names[i] ?? '', week: t.score, ...(t.member === userId ? { me: true } : {}) }));
+    const ranks = sharedRanks(top.map((t) => t.score));
+    const rows: WeekRow[] = top.map((t, i) => ({ rank: ranks[i]!, u: names[i] ?? '', week: t.score, ...(t.member === userId ? { me: true } : {}) }));
     return c.json({ rows });
   }
   const day = await dayForRequest();
@@ -308,6 +318,8 @@ api.get('/day/:dayId', async (c) => {
   const day = await getMeta(dayId);
   if (!day) return c.json({ error: 'missing' }, 404);
   const m = buildMountain(dayId, day.attempt);
-  const res: DayData = { day, tracks: await getTracks(dayId, m.w * m.h), riders: await getRiders(dayId), recent: await getRecent(dayId, 150) };
+  const userId = context.userId;
+  const unlocked = dayId !== dayIdFor(Date.now()) || Boolean(userId && (await getRun(dayId, userId)));
+  const res: DayData = { day, tracks: await getTracks(dayId, m.w * m.h), riders: await getRiders(dayId), recent: forViewer(await getRecent(dayId, 150), unlocked) };
   return c.json(res);
 });

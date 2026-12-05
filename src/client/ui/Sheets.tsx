@@ -41,9 +41,10 @@ export function LeaderboardSheet({ onClose, onPick, rode, isToday }: { onClose: 
           <button key={t} role="tab" className="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t === 'today' ? 'Today' : t === 'week' ? 'This week' : 'Streaks'}</button>
         ))}
       </div>
-      {tab === 'today' && isToday && !rode ? <p className="label" style={{ margin: '10px 4px 0' }}>Ride first to see other riders’ lines.</p> : null}
-      {tab === 'today' && rows?.length ? <p className="label" style={{ margin: '10px 4px 0' }}>Ranked by Line IQ, then points</p> : null}
-      {rows === null ? <p className="empty">Radioing the patrol…</p> : rows.length === 0 ? (
+      {tab === 'today' && rows?.length ? <p className="label" style={{ margin: '10px 4px 0' }}>Ranked by Line IQ. Equal IQ shares a rank.</p> : null}
+      {tab === 'today' && isToday && !rode ? (
+        <p className="empty">Today’s scores unlock after your run. Ride first, then see everyone’s Line IQ and lines.</p>
+      ) : rows === null ? <p className="empty">Radioing the patrol…</p> : rows.length === 0 ? (
         <p className="empty">{tab === 'today' ? 'No riders yet. The whole mountain is yours.' : tab === 'week' ? 'Nobody on the board this week yet. Every run adds its Line IQ.' : 'No streaks yet. Ride two days in a row to start one.'}</p>
       ) : (
         <ol className="lb">

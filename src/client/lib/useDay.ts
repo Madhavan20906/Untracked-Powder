@@ -19,7 +19,7 @@ export type DayState = {
   tiers: Tier[];
   grooves: Groove[];
   error: string | null;
-  ticker: { u: string; iq: number; ts: number } | null;
+  ticker: { u: string; ts: number } | null;
   newDay: { postId: string } | null;
   reload: () => Promise<InitResponse | null>;
   patch: (fn: (i: InitResponse) => InitResponse) => void;
@@ -66,13 +66,13 @@ export function useDay(pd: FtPostData | null, animate: RefObject<Animate | null>
       if (!cols || cur.recent.some((r) => r.ts === msg.ts && r.u === msg.u)) return cur;
       const tracks = [...cur.tracks];
       cols.forEach((c, r) => { if (mm.kind[r * mm.w + c] !== CLIFF) tracks[r * mm.w + c] = (tracks[r * mm.w + c] ?? 0) + 1; });
-      const line: RecentLine = { u: msg.u, line: msg.line, iq: msg.iq, ts: msg.ts };
+      const line: RecentLine = { u: msg.u, line: msg.line, ts: msg.ts };
       const commit = () => setRecent((rs) => (rs.some((x) => x.ts === line.ts && x.u === line.u) ? rs : [...rs, line].slice(-150)));
       if (animate.current) animate.current(cols, `${msg.u}:${msg.ts}`, commit);
       else commit();
       if (Date.now() - lastTicker.current > 2000) {
         lastTicker.current = Date.now();
-        setTicker({ u: msg.u, iq: msg.iq, ts: msg.ts });
+        setTicker({ u: msg.u, ts: msg.ts });
       }
       return { ...cur, tracks, riders: Math.max(cur.riders, msg.riders), recent: [...cur.recent, line] };
     });

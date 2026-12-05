@@ -35,6 +35,8 @@ Per ridden cell: `10 × depth × freshness × (1 + 0.5 × carveChain)`. Snow dep
 - **Jumps:** enter a cliff band straight with 2 straight steps of speed and land straight to earn `150 × freshness of the landing`.
 - **Line IQ** is `floor(100 × your score ÷ best score possible on the snow as it was when you dropped in)`. The server re-solves the mountain at your drop time, so riding at 00:01 or 23:59 is equally fair. 100 is a Perfect Line, and the result screen can show you the line you could have had.
 - **Fresh cuts** are cells nobody had ridden yet today.
+- **Leaderboard:** ranked by Line IQ alone; equal IQ shares a rank (raw points depend on when you rode, so they never decide rank). Today's scores and other riders' lines unlock after your run; the grooves on the snow are always public.
+- **Line of the Day:** the first rider to reach the day's top Line IQ. It names the next day's cliff and stays in the Hall of Fame.
 
 ## Daily conditions
 

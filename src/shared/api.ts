@@ -58,7 +58,8 @@ export type RunResult = RunRecord & { rank: number; riders: number; streak: numb
 /** One day of a rider's week; iq null = didn't ride. */
 export type DayIQ = { dayId: string; iq: number | null };
 
-export type RecentLine = { u: string; line: string; iq: number; ts: number };
+/** iq is left out until the viewer has ridden today: scores unlock after your run, grooves are always public. */
+export type RecentLine = { u: string; line: string; iq?: number | undefined; ts: number };
 
 export type LbRow = { rank: number; u: string; a?: string; iq: number; score: number; line?: string; me?: boolean };
 export type StreakRow = { rank: number; u: string; streak: number; me?: boolean };
@@ -86,11 +87,15 @@ export type ArchiveDay = { dayId: string; dayNumber: number; name: string; condi
 export type DayData = { day: DayMeta; tracks: number[]; riders: number; recent: RecentLine[] };
 
 export type RealtimeMsg =
-  | { kind: 'run'; u: string; line: string; iq: number; riders: number; ts: number }
+  // no iq: realtime is a broadcast, and riders who haven't dropped in yet must not see scores
+  | { kind: 'run'; u: string; line: string; riders: number; ts: number }
   | { kind: 'refill'; ts: number }
   | { kind: 'newday'; dayId: string; postId: string };
 
 export const channelFor = (dayId: string): string => `ft_${dayId.replaceAll('-', '')}`;
+
+/** Ranks for values sorted best-first; equal values share a rank (100, 100, 97 -> 1, 1, 3). */
+export const sharedRanks = (sortedDesc: readonly number[]): number[] => sortedDesc.map((v) => sortedDesc.indexOf(v) + 1);
 
 export const EMPTY_STATS: UserStats = {
   streak: 0, bestStreak: 0, lastDayId: '', runs: 0, sumIQ: 0, perfects: 0, freshCutsTotal: 0, onboarded: false,
