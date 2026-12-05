@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CLIFF, ROCK, SNOW, STASH, TREE } from '../src/shared/types.ts';
 import type { CellKind, Mountain, Tier } from '../src/shared/types.ts';
-import { STASH_DEPTH, firstIllegalRow, isCompleteLine, lineIQ, scoreLine, stepFail, tierOf, tiersFor, f100For } from '../src/shared/rules.ts';
+import { STASH_DEPTH, firstIllegalRow, isCompleteLine, lineIQ, scoreLine, stepFail, tierOf, tiersFor, f100For, trackedCount } from '../src/shared/rules.ts';
 import { kBestDiverse, overlap, solve, trueUnits } from '../src/shared/solver.ts';
 import { buildMountain, generateDay, validate } from '../src/shared/generator.ts';
 import { addDays, conditionFor, dayIdFor, weekIdFor } from '../src/shared/daily.ts';
@@ -204,5 +204,13 @@ describe('encoding', () => {
   });
   it('tiersFor', () => {
     expect(tiersFor([0, 1, 50], 100)).toEqual([0, 1, 3]);
+  });
+});
+
+describe('result card: tracked cells', () => {
+  it('counts rows ridden on tracked snow, ignoring fresh rows and air', () => {
+    expect(trackedCount('')).toBe(0);
+    expect(trackedCount('0000j0')).toBe(0);
+    expect(trackedCount('0123j3')).toBe(4);
   });
 });

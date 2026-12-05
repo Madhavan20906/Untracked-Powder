@@ -9,7 +9,7 @@ import type { ArchiveDay, DayMeta, LbRow, RecentLine, RunError, RunResult } from
 import { rewindText } from '../shared/api.ts';
 import { addDays, CONDITION_LABEL, conditionFor } from '../shared/daily.ts';
 import { decodeLine } from '../shared/encoding.ts';
-import { f100For, iqLabel, lineIQ, scoreLine, tiersFor } from '../shared/rules.ts';
+import { f100For, iqLabel, lineIQ, rowTiersOf, scoreLine, tiersFor, trackedCount } from '../shared/rules.ts';
 import { iqTrend, needText, rankFor } from '../shared/progress.ts';
 import { solve } from '../shared/solver.ts';
 import type { Tier } from '../shared/types.ts';
@@ -396,7 +396,7 @@ function Game() {
       setResult({
         practice: true, rewinds: rw, line, bestLine: bestCols, iq: localIQ, score: mine.score, freshPct: mine.freshPct, freshCuts: mine.freshCuts,
         ridersBefore: practice?.riders ?? 0, rank: 0, riders: practice?.riders ?? 0, streak: 0,
-        week: 0, weekRank: 0, riderNo: 0, encoded: '', rowTiers: '',
+        week: 0, weekRank: 0, riderNo: 0, encoded: '', rowTiers: rowTiersOf(mine.cells),
       });
       setPhase('result');
       return;
@@ -676,6 +676,7 @@ function Game() {
               {!result.practice && rankUp ? <span className="result-badge">Rank up: {rankUp}</span> : null}
               {!result.practice && result.ridersBefore === 0 ? <span className="result-badge">First chair</span> : null}
               {result.rewinds === 0 ? <span className="result-badge">Clean line</span> : result.rewinds ? <span className="label">{rewindText(result.rewinds)}</span> : null}
+              {trackedCount(result.rowTiers) > 0 ? <span className="label">{trackedCount(result.rowTiers)} of your cells {trackedCount(result.rowTiers) === 1 ? 'was' : 'were'} already tracked when you dropped in</span> : null}
               {!result.practice && result.freshCuts > 0 ? <span className="label" style={{ color: 'var(--stash)' }}>You were first on {result.freshCuts} cell{result.freshCuts === 1 ? '' : 's'}</span> : null}
               {!result.practice ? (
                 <span className="result-streak"><WeekChain history={(init?.me.history ?? []).slice(-7)} /> {result.streak}-day streak</span>
@@ -702,7 +703,7 @@ function Game() {
           {since ? (
             <p className={`hook${since.after === 0 ? ' cool' : ''}`}>
               {since.after === 0
-                ? 'Nobody has dropped since you. Your line is still the freshest on the hill.'
+                ? `Nobody has dropped since you.${since.firsts ? ` All ${since.firsts} of your fresh cuts are still untouched.` : ''}`
                 : `Since you dropped: ${fmt(since.after)} rider${since.after === 1 ? '' : 's'}.${since.firsts ? ` ${since.held} of your ${since.firsts} fresh cuts still untouched.` : ''}`}
             </p>
           ) : null}

@@ -148,6 +148,12 @@ export function scoreLine(m: Mountain, cols: readonly number[], tiers: readonly 
   };
 }
 
+/** Snow per row at drop time: '0'–'3' freshness tier, 'j' for air. Stored on runs; drives the share card. */
+export const rowTiersOf = (cells: readonly CellScore[]): string => cells.map((c) => (c.jump ? 'j' : String(c.tier))).join('');
+
+/** Rows ridden on snow someone had already tracked (tier 1–3): explains a lower Line IQ on the result card. */
+export const trackedCount = (rowTiers: string): number => [...rowTiers].filter((t) => t === '1' || t === '2' || t === '3').length;
+
 export function lineIQ(score: number, best: number): number {
   if (best <= 0) return 100;
   return Math.max(0, Math.min(100, Math.floor((100 * score) / best)));

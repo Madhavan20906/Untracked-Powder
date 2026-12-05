@@ -99,7 +99,7 @@ function Inline() {
   else if (!closed && run && m && init) {
     const s = sinceYou(m, init.tracks, init.riders, run);
     hook = s.after === 0
-      ? { text: 'Nobody has dropped since you. Your line is still the freshest on the hill.', cool: true }
+      ? { text: `Nobody has dropped since you.${s.firsts ? ` All ${s.firsts} of your fresh cuts are still untouched.` : ''}`, cool: true }
       : { text: `Since you dropped: ${fmt(s.after)} rider${s.after === 1 ? '' : 's'}.${s.firsts ? ` ${s.held} of your ${s.firsts} fresh cuts still untouched.` : ''}`, cool: s.held > 0 };
   }
 

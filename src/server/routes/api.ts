@@ -8,7 +8,7 @@ import { channelFor, parseRewinds, shareCard } from '../../shared/api.ts';
 import { addDays, dayIdFor, nextDayAt, weekIdFor } from '../../shared/daily.ts';
 import { encodeLine, parseCols } from '../../shared/encoding.ts';
 import { buildMountain } from '../../shared/generator.ts';
-import { f100For, isCompleteLine, lineIQ, scoreLine, tiersFor } from '../../shared/rules.ts';
+import { f100For, isCompleteLine, lineIQ, rowTiersOf, scoreLine, tiersFor } from '../../shared/rules.ts';
 import { rankFor } from '../../shared/progress.ts';
 import { solve } from '../../shared/solver.ts';
 import { CLIFF } from '../../shared/types.ts';
@@ -129,7 +129,7 @@ api.post('/run', async (c) => {
     const record: RunRecord = {
       u: username, line: encodeLine(cols), score: mine.score, iq, best, bestLine: encodeLine(bestCols),
       freshCuts: mine.freshCuts, freshPct: mine.freshPct, carves: mine.carves, jumps: mine.jumps,
-      riderNo: 0, ridersBefore, rowTiers: mine.cells.map((cell) => (cell.jump ? 'j' : String(cell.tier))).join(''), ts: now,
+      riderNo: 0, ridersBefore, rowTiers: rowTiersOf(mine.cells), ts: now,
     };
     const rewinds = parseRewinds((body as { rewinds?: unknown } | null)?.rewinds);
     if (rewinds !== undefined) record.rewinds = rewinds;
