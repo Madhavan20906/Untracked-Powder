@@ -162,8 +162,10 @@ describe('solver', () => {
 });
 
 describe('generator', () => {
-  it('365 consecutive days validate and are deterministic', () => {
+  it('365 consecutive days validate and are deterministic', async () => {
     for (let d = 0; d < 365; d++) {
+      // yield now and then so vitest's worker heartbeat isn't starved by this long synchronous loop
+      if (d % 20 === 0) await new Promise((r) => setTimeout(r, 0));
       const dayId = addDays('2026-12-01', d);
       const { mountain, validation } = generateDay(dayId);
       expect(validation.ok, `${dayId}: ${validation.reason}`).toBe(true);

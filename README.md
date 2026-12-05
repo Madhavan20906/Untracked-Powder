@@ -95,7 +95,7 @@ npm run simulate      # crowd calibration
 npm run preview       # local design preview with a mocked API (dev only)
 npm run login         # devvit login
 npm run dev           # devvit playtest on your test subreddit
-npm run deploy        # types + lint + tests + devvit upload
+npm run deploy        # types + lint + tests + build + devvit upload
 ```
 
 ## Credits

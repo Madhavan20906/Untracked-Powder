@@ -8,10 +8,11 @@ import { gates, popStep, stateOf, tryStep, undosToEscape } from '../src/client/l
 const finishes = (m: ReturnType<typeof generateDay>['mountain'], cols: number[]) => canFinish(m, cols.length - 1, cols[cols.length - 1]!, stateOf(cols).speed);
 
 describe('dead ends are real, a way down always exists, and the undo hint is exact', () => {
-  it('random riders over 120 days', () => {
+  it('random riders over 120 days', async () => {
     const rng = mulberry32(7);
     let day = '2026-12-04', deadEnds = 0;
     for (let d = 0; d < 120; d++, day = addDays(day, 1)) {
+      if (d % 20 === 0) await new Promise((r) => setTimeout(r, 0)); // keep vitest's worker heartbeat alive
       const { mountain: m } = generateDay(day);
       expect(gates(m).filter((c) => canFinish(m, 0, c, 0)).length, day).toBeGreaterThanOrEqual(4);
       for (let p = 0; p < 40; p++) {
