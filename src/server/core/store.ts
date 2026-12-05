@@ -17,6 +17,7 @@ export const K = {
   lb: (d: string) => `ft:day:${d}:lb`,
   recent: (d: string) => `ft:day:${d}:recent`,
   refill: (d: string) => `ft:day:${d}:refill`,
+  runLock: (d: string) => `ft:day:${d}:runlock`,
   post: (p: string) => `ft:post:${p}`,
   user: (u: string) => `ft:user:${u}`,
   hist: (u: string) => `ft:user:${u}:hist`,
@@ -113,6 +114,21 @@ export async function getRecent(dayId: string, n: number): Promise<RecentLine[]>
  */
 export const lbScore = (iq: number, ts: number): number => iq * 1e6 + Math.ceil((dayStartMs(dayIdFor(ts)) + 86_400_000 - ts) / 100);
 export const lbBandTop = (iq: number): number => (iq + 1) * 1e6;
+
+/**
+ * Scores one day's runs one at a time, so every run meets the tracks of every run before it.
+ * Returns null if the lock stays busy (~3 s); the expiry frees it if a holder crashes.
+ */
+export async function withRunLock<T>(dayId: string, fn: () => Promise<T>): Promise<T | null> {
+  const key = K.runLock(dayId);
+  for (let tries = 0; tries < 40; tries++) {
+    if (await redis.set(key, '1', { nx: true, expiration: new Date(Date.now() + 10_000) })) {
+      try { return await fn(); } finally { await redis.del(key); }
+    }
+    await new Promise((r) => setTimeout(r, 75));
+  }
+  return null;
+}
 
 /** Returns true if the action is allowed (at most once per `seconds`). */
 export async function rateOk(userId: string, action: string, seconds: number): Promise<boolean> {

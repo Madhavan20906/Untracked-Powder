@@ -32,7 +32,7 @@ export function CountUp({ value, ms = 700, reduced }: { value: number; ms?: numb
   const [v, setV] = useState(reduced ? value : 0);
   const raf = useRef(0);
   useEffect(() => {
-    if (reduced) { setV(value); return; }
+    if (reduced) return;
     const t0 = performance.now();
     const step = () => {
       const p = Math.min(1, (performance.now() - t0) / ms);
@@ -42,7 +42,7 @@ export function CountUp({ value, ms = 700, reduced }: { value: number; ms?: numb
     raf.current = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf.current);
   }, [value, ms, reduced]);
-  return <>{v.toLocaleString('en-US')}</>;
+  return <>{(reduced ? value : v).toLocaleString('en-US')}</>;
 }
 
 const paths: Record<string, ReactNode> = {

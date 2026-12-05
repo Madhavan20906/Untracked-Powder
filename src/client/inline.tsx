@@ -9,6 +9,7 @@ import { addDays, CONDITION_LABEL, conditionFor, dayLabel } from '../shared/dail
 import { decodeLine } from '../shared/encoding.ts';
 import { countdown, fmt, freshPct, postDay, postUrl, sinceYou, todayId } from './lib/game.ts';
 import { useDay } from './lib/useDay.ts';
+import { useNow } from './lib/useNow.ts';
 import type { Animate } from './lib/useDay.ts';
 import type { Stage } from './render/stage.ts';
 import { MountainCanvas } from './ui/MountainCanvas.tsx';
@@ -30,13 +31,8 @@ function Inline() {
   const animate = useRef<Animate | null>(null);
   const day = useDay(pd, animate);
   const narrow = useNarrow();
-  const [, tick] = useState(0);
+  const now = useNow(30_000);
   const { init, m } = day;
-
-  useEffect(() => {
-    const id = setInterval(() => tick((n) => n + 1), 30_000);
-    return () => clearInterval(id);
-  }, []);
 
   // first look in the feed: replay the day's latest real runs drawing in (once per load)
   const replayed = useRef(false);
@@ -155,7 +151,7 @@ function Inline() {
         )}
         {stats}
         {cta}
-        {run && !closed ? <p className="inline-foot label">#{run.rank} today · new snow {countdown((init?.nextDayAt ?? 0) - Date.now())} · next: {CONDITION_LABEL[conditionFor(addDays(todayId(), 1))]}</p> : null}
+        {run && !closed ? <p className="inline-foot label">#{run.rank} today · new snow {countdown((init?.nextDayAt ?? 0) - now)} · next: {CONDITION_LABEL[conditionFor(addDays(todayId(), 1))]}</p> : null}
         {day.error ? <p className="inline-foot label">{day.error}</p> : null}
       </section>
     </main>

@@ -2,7 +2,7 @@ import './styles/fonts.ts';
 import './styles/tokens.css';
 import './styles/app.css';
 import { StrictMode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { PointerEvent, RefObject } from 'react';
+import type { PointerEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { canRunAsUser, context, navigateTo, showLoginPrompt } from '@devvit/web/client';
 import type { ArchiveDay, DayMeta, LbRow, RecentLine, RunError, RunResult } from '../shared/api.ts';
@@ -20,6 +20,7 @@ import {
 } from './lib/game.ts';
 import { gates, nearCliff, nearestGate, popStep, stateOf, tryStep, undosToEscape } from './lib/planner.ts';
 import { useDay } from './lib/useDay.ts';
+import { useNow } from './lib/useNow.ts';
 import type { Animate } from './lib/useDay.ts';
 import type { Stage } from './render/stage.ts';
 import { MountainCanvas } from './ui/MountainCanvas.tsx';
@@ -59,18 +60,18 @@ const HINTS = {
   carve: 'S-turns build a carve combo.',
 } as const;
 
-function useHeight(): [RefObject<HTMLElement | null>, number] {
-  const ref = useRef<HTMLElement | null>(null);
+/** Height of whichever bottom panel is mounted; a callback ref follows the panel as it swaps (plan ↔ result). */
+function useHeight(): [(el: HTMLElement | null) => void, number] {
+  const [el, setEl] = useState<HTMLElement | null>(null);
   const [h, setH] = useState(0);
   useLayoutEffect(() => {
-    const el = ref.current;
     if (!el) return;
+    // ResizeObserver reports the first size on observe, before paint
     const ro = new ResizeObserver(() => setH(el.getBoundingClientRect().height));
     ro.observe(el);
-    setH(el.getBoundingClientRect().height);
     return () => ro.disconnect();
-  });
-  return [ref, h];
+  }, [el]);
+  return [setEl, h];
 }
 
 function useWide(): boolean {
@@ -102,11 +103,12 @@ function Game() {
   const { init } = day;
   const reduced = useMemo(() => prefersReducedMotion(), []);
   const wide = useWide();
+  const now = useNow(1000);
 
   const [practice, setPractice] = useState<Practice | null>(null);
   const [cols, setColsState] = useState<number[]>([]);
   const colsRef = useRef<number[]>([]);
-  const [cursor, setCursor] = useState<number | null>(null);
+  const [cursorPick, setCursor] = useState<number | null>(null);
   const [phase, setPhase] = useState<'plan' | 'ride' | 'result'>('plan');
   const [result, setResult] = useState<ResultView | null>(null);
   const [rideErr, setRideErr] = useState<RunError | null>(null);
@@ -135,6 +137,8 @@ function Game() {
   const tiers: Tier[] = useMemo(() => (practice ? tiersFor(practice.tracks, practice.riders) : day.tiers), [practice, day.tiers]);
   const grooves = useMemo(() => (practice && m ? groovesFrom(m, practice.recent) : day.grooves), [practice, m, day.grooves]);
   const isPractice = Boolean(practice);
+  // the gate the planner points at: the player's pick, else the gate nearest the middle
+  const cursor = cursorPick ?? (m ? nearestGate(m, Math.floor(m.w / 2)) : null);
 
   const setCols = useCallback((next: number[]) => {
     colsRef.current = next;
@@ -176,6 +180,7 @@ function Game() {
     decided.current = true;
     const mm = day.m;
     if (!init.isToday) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- runs once, when the async /init arrives: picks the opening screen
       setPractice({ day: init.day, tracks: init.tracks, riders: init.riders, recent: init.recent });
     } else if (init.me.run) {
       setResult(fromRun(init.me.run, mm.w, mm.h));
@@ -189,10 +194,6 @@ function Game() {
       else setIntro(true);
     }
   }, [init, day.m, hintOnce]);
-
-  useEffect(() => {
-    if (m && cursor === null) setCursor(nearestGate(m, Math.floor(m.w / 2)));
-  }, [m, cursor]);
 
   // keep the stage in sync
   useEffect(() => {
@@ -215,7 +216,7 @@ function Game() {
     }, 20_000);
     return () => clearInterval(id);
   }, [init, isPractice, day]);
-  useEffect(() => { if (day.newDay) setRollover(day.newDay.postId); }, [day.newDay]);
+  const rolloverPost = rollover ?? day.newDay?.postId ?? null;
 
   const proj = useMemo(() => (m ? scoreLine(m, cols, tiers) : null), [m, cols, tiers]);
   const rs = stateOf(cols);
@@ -573,8 +574,8 @@ function Game() {
   const since = result && !result.practice && init?.isToday && m ? sinceYou(m, init.tracks, init.riders, { line: result.encoded, rowTiers: result.rowTiers, riderNo: result.riderNo }) : null;
   const patrol = rankFor(init?.me.stats ?? { runs: 0, freshCutsTotal: 0, perfects: 0 });
   const trend = iqTrend(init?.me.history ?? []);
-  const nextHour = (Math.floor(Date.now() / 3_600_000) + 1) * 3_600_000;
-  const tickerOn = !isPractice && day.ticker && (init?.riders ?? 0) >= 3 && Date.now() - day.ticker.ts < 6000;
+  const nextHour = (Math.floor(now / 3_600_000) + 1) * 3_600_000;
+  const tickerOn = !isPractice && day.ticker && (init?.riders ?? 0) >= 3 && now - day.ticker.ts < 6000;
 
   return (
     <main className="game" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
@@ -597,7 +598,7 @@ function Game() {
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <span className="chip num">#{dayNumber} · {dayLabel(meta?.dayId ?? m?.dayId ?? '', condition)}</span>
             {isPractice ? <span className="chip" style={{ background: 'var(--lodge)', color: 'var(--night)' }}>Practice · not ranked</span> : null}
-            {!isPractice && init?.nextStormAt && nextHour < init.nextDayAt ? <span className="chip num">Refill in {countdown(nextHour - Date.now())}</span> : null}
+            {!isPractice && init?.nextStormAt && nextHour < init.nextDayAt ? <span className="chip num">Refill in {countdown(nextHour - now)}</span> : null}
           </div>
         </div>
         <div className="hud-actions">
@@ -730,7 +731,7 @@ function Game() {
             </>
           )}
           <p className="result-foot label num">
-            {!result.practice && result.week ? `Week ${fmt(result.week)} · #${result.weekRank} · ` : ''}New snow {countdown((init?.nextDayAt ?? Date.now()) - Date.now())} · Next: {CONDITION_LABEL[conditionFor(addDays(todayId(), 1))]}
+            {!result.practice && result.week ? `Week ${fmt(result.week)} · #${result.weekRank} · ` : ''}New snow {countdown((init?.nextDayAt ?? now) - now)} · Next: {CONDITION_LABEL[conditionFor(addDays(todayId(), 1))]}
           </p>
         </section>
       ) : null}
@@ -763,10 +764,10 @@ function Game() {
       {tickerOn && day.ticker && !hint && phase === 'plan' ? (
         <div className="ticker num" style={{ bottom: bottomH + 14 }}>u/{day.ticker.u} just dropped in</div>
       ) : null}
-      {rollover ? (
+      {rolloverPost ? (
         <div className="banner" role="status" onPointerDown={(e) => e.stopPropagation()}>
           Fresh snow just fell. Today’s mountain is live.
-          <button className="btn" onClick={() => navigateTo(postUrl(rollover))}>Go</button>
+          <button className="btn" onClick={() => navigateTo(postUrl(rolloverPost))}>Go</button>
         </div>
       ) : null}
       {phase === 'plan' && day.error && !init ? (

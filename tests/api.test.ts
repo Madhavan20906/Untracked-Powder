@@ -19,6 +19,7 @@ vi.mock('@devvit/web/server', () => {
   const redis = {
     get: async (k: string) => h.strings.get(k),
     set: async (k: string, v: string, o?: { nx?: boolean }) => { if (o?.nx && h.strings.has(k)) return null; h.strings.set(k, v); return 'OK'; },
+    del: async (...ks: string[]) => { ks.forEach((k) => h.strings.delete(k)); },
     incrBy: async (k: string, n: number) => { const v = Number(h.strings.get(k) ?? 0) + n; h.strings.set(k, String(v)); return v; },
     hGet: async (k: string, f: string) => hash(k).get(f),
     hGetAll: async (k: string) => Object.fromEntries(hash(k)),
@@ -171,5 +172,21 @@ describe('API: Line IQ ranking and pre-ride visibility', () => {
       expect(lbScore(100, t + 1000)).toBeGreaterThan(lbScore(99, t));
       expect(lbScore(100, t)).toBeLessThan(101e6);
     }
+  });
+
+  it('simultaneous drops are scored one after another: the second rider meets the first rider’s tracks', async () => {
+    const at = (userId: string, username: string) => {
+      // each request reads its own user from context at the start, before any await
+      as(userId, username);
+      return ride(best);
+    };
+    const [r1, r2] = await Promise.all([at('t2_a', 'alice'), at('t2_b', 'bob')]);
+    const runs = [await r1.json(), await r2.json()] as { u: string; iq: number; ridersBefore: number; riderNo: number }[];
+    runs.sort((x, y) => x.riderNo - y.riderNo);
+    expect(runs.map((r) => r.ridersBefore)).toEqual([0, 1]);
+    expect(runs.map((r) => r.riderNo)).toEqual([1, 2]);
+    expect(runs[0]!.iq).toBe(100);
+    expect(runs[1]!.iq).toBeLessThan(100);
+    expect(h.strings.has(K.runLock(today))).toBe(false); // lock released
   });
 });

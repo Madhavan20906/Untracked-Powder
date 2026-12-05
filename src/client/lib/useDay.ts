@@ -54,6 +54,7 @@ export function useDay(pd: FtPostData | null, animate: RefObject<Animate | null>
     }
   }, []);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- data fetch on mount; state is set when the request resolves, not synchronously
   useEffect(() => { void reload(); }, [reload]);
 
   const onMessage = useCallback((msg: RealtimeMsg) => {

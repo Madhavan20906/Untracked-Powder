@@ -14,7 +14,7 @@ import { solve } from '../../shared/solver.ts';
 import { CLIFF } from '../../shared/types.ts';
 import { ensureDay } from '../core/days.ts';
 import {
-  emptyStats, getHistory, getMeta, getRecent, getRiders, getRun, getStats, getTracks, K, lbBandTop, lbScore, rateOk, RECENT_KEEP, recentMember,
+  emptyStats, getHistory, getMeta, getRecent, getRiders, getRun, getStats, getTracks, K, lbBandTop, lbScore, rateOk, RECENT_KEEP, recentMember, withRunLock,
 } from '../core/store.ts';
 
 export const api = new Hono();
@@ -127,38 +127,44 @@ api.post('/run', async (c) => {
     if (existing) {
       return fail(c, 409, { error: 'exists', message: 'You already rode today.', run: await withRank(day.dayId, userId, existing, await getStats(userId)) });
     }
-    // Snapshot of the snow at drop time
-    const [tracks, ridersBefore] = await Promise.all([getTracks(day.dayId, m.w * m.h), getRiders(day.dayId)]);
-    const tiers = tiersFor(tracks, ridersBefore);
-    const mine = scoreLine(m, cols, tiers);
-    const bestCols = solve(m, f100For(tiers)).best?.cols ?? cols;
-    const best = Math.max(mine.score, scoreLine(m, bestCols, tiers).score);
-    const iq = lineIQ(mine.score, best);
-    const record: RunRecord = {
-      u: username, line: encodeLine(cols), score: mine.score, iq, best, bestLine: encodeLine(bestCols),
-      freshCuts: mine.freshCuts, freshPct: mine.freshPct, carves: mine.carves, jumps: mine.jumps,
-      riderNo: 0, ridersBefore, rowTiers: rowTiersOf(mine.cells), ts: now,
-    };
     const rewinds = parseRewinds((body as { rewinds?: unknown } | null)?.rewinds);
-    if (rewinds !== undefined) record.rewinds = rewinds;
-    if (context.snoovatar) record.a = context.snoovatar;
+    const avatar = context.snoovatar;
+    // Snapshot, score, claim and leave tracks under one lock: simultaneous drops are scored in order
+    // null: you already had a run (claim lost), or the lock stayed busy
+    const record = await withRunLock(day.dayId, async () => {
+      const at = Date.now();
+      const [tracks, ridersBefore] = await Promise.all([getTracks(day.dayId, m.w * m.h), getRiders(day.dayId)]);
+      const tiers = tiersFor(tracks, ridersBefore);
+      const mine = scoreLine(m, cols, tiers);
+      const bestCols = solve(m, f100For(tiers)).best?.cols ?? cols;
+      const best = Math.max(mine.score, scoreLine(m, bestCols, tiers).score);
+      const iq = lineIQ(mine.score, best);
+      const record: RunRecord = {
+        u: username, line: encodeLine(cols), score: mine.score, iq, best, bestLine: encodeLine(bestCols),
+        freshCuts: mine.freshCuts, freshPct: mine.freshPct, carves: mine.carves, jumps: mine.jumps,
+        riderNo: 0, ridersBefore, rowTiers: rowTiersOf(mine.cells), ts: at,
+      };
+      if (rewinds !== undefined) record.rewinds = rewinds;
+      if (avatar) record.a = avatar;
 
-    // One scored run per user per day: the atomic claim
-    const claimed = await redis.hSetNX(K.runs(day.dayId), userId, JSON.stringify(record));
-    if (!claimed) {
+      // One scored run per user per day: the atomic claim
+      if (!(await redis.hSetNX(K.runs(day.dayId), userId, JSON.stringify(record)))) return null;
+      record.riderNo = await redis.incrBy(K.riders(day.dayId), 1);
+      await Promise.all([
+        ...cols.flatMap((col, r) => (m.kind[r * m.w + col] === CLIFF ? [] : [redis.hIncrBy(K.tracks(day.dayId), String(r * m.w + col), 1)])),
+        redis.hSet(K.runs(day.dayId), { [userId]: JSON.stringify(record) }),
+        redis.zAdd(K.lb(day.dayId), { member: userId, score: lbScore(iq, at) }),
+        redis.zAdd(K.recent(day.dayId), { member: recentMember({ ts: at, iq, line: record.line, u: username }), score: at }),
+      ]);
+      await redis.zRemRangeByRank(K.recent(day.dayId), 0, -RECENT_KEEP - 1);
+      return record;
+    });
+    if (!record) {
       const again = await getRun(day.dayId, userId);
-      const e: RunError = { error: 'exists', message: 'You already rode today.' };
-      if (again) e.run = await withRank(day.dayId, userId, again, await getStats(userId));
-      return fail(c, 409, e);
+      if (!again) return fail(c, 500, { error: 'busy', message: 'Lift line is busy. Your line is kept here. Try again.' });
+      return fail(c, 409, { error: 'exists', message: 'You already rode today.', run: await withRank(day.dayId, userId, again, await getStats(userId)) });
     }
-    record.riderNo = await redis.incrBy(K.riders(day.dayId), 1);
-    await Promise.all([
-      ...cols.flatMap((col, r) => (m.kind[r * m.w + col] === CLIFF ? [] : [redis.hIncrBy(K.tracks(day.dayId), String(r * m.w + col), 1)])),
-      redis.hSet(K.runs(day.dayId), { [userId]: JSON.stringify(record) }),
-      redis.zAdd(K.lb(day.dayId), { member: userId, score: lbScore(iq, now) }),
-      redis.zAdd(K.recent(day.dayId), { member: recentMember({ ts: now, iq, line: record.line, u: username }), score: now }),
-    ]);
-    await redis.zRemRangeByRank(K.recent(day.dayId), 0, -RECENT_KEEP - 1);
+    const iq = record.iq;
 
     const stats = await bumpStats(userId, day.dayId, record);
     await redis.zAdd(K.streaks, { member: userId, score: stats.streak });
@@ -166,7 +172,7 @@ api.post('/run', async (c) => {
     await redis.zIncrBy(K.week(weekIdFor(day.dayId)), userId, iq);
     await redis.hSet(K.user(userId), { name: username });
     try {
-      await realtime.send<RealtimeMsg>(channelFor(day.dayId), { kind: 'run', u: username, line: record.line, riders: record.riderNo, ts: now });
+      await realtime.send<RealtimeMsg>(channelFor(day.dayId), { kind: 'run', u: username, line: record.line, riders: record.riderNo, ts: record.ts });
     } catch (err) {
       console.error('[ft] realtime', err);
     }

@@ -31,14 +31,13 @@ export function LeaderboardSheet({ onClose, onPick, rode, isToday }: { onClose: 
   const [tab, setTab] = useState<'today' | 'week' | 'streaks'>('today');
   const [rows, setRows] = useState<(LbRow | StreakRow | WeekRow)[] | null>(null);
   useEffect(() => {
-    setRows(null);
     api.leaderboard(tab).then((r) => setRows(r.rows)).catch(() => setRows([]));
   }, [tab]);
   return (
     <Sheet title="Leaderboard" onClose={onClose}>
       <div className="tabs" role="tablist">
         {(['today', 'week', 'streaks'] as const).map((t) => (
-          <button key={t} role="tab" className="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t === 'today' ? 'Today' : t === 'week' ? 'This week' : 'Streaks'}</button>
+          <button key={t} role="tab" className="tab" aria-selected={tab === t} onClick={() => { setTab(t); setRows(null); }}>{t === 'today' ? 'Today' : t === 'week' ? 'This week' : 'Streaks'}</button>
         ))}
       </div>
       {tab === 'today' && rows?.length ? <p className="label" style={{ margin: '10px 4px 0' }}>Ranked by Line IQ. Equal IQ shares a rank.</p> : null}
