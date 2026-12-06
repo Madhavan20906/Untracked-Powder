@@ -1,15 +1,24 @@
+<div align="center">
+
 # Untracked Powder
 
 **Fresh snow. One run. Find the line nobody took.**
 
-A daily ski-line puzzle that lives in a Reddit post. Every day at 00:00 UTC new snow falls on a brand-new mountain. You plan one line from the summit gates to the lodge, drop in, and get graded. The twist: **every redditor who rides before you leaves tracks in the snow, and tracked snow is worth less.** The best line is different at 9 am than at 9 pm, and the subreddit's choices are the puzzle.
-
 **▶ Play:** [r/untrackedpowder_dev](https://www.reddit.com/r/untrackedpowder_dev/). Today's mountain is the **pinned post**.
+
 **App:** [developers.reddit.com/apps/untrackedpowder](https://developers.reddit.com/apps/untrackedpowder) · **Code:** [github.com/Madhavan20906/Untracked-Powder](https://github.com/Madhavan20906/Untracked-Powder)
+
+</div>
+
+A daily ski-line puzzle that lives in a Reddit post. Every day at 00:00 UTC new snow falls on a brand-new mountain. You plan one line from the summit gates to the lodge, drop in, and get graded. The twist: **every redditor who rides before you leaves tracks in the snow, and tracked snow is worth less.** The best line is different at 9 am than at 9 pm, and the subreddit's choices are the puzzle.
 
 ![Four screens of one day's run: today's mountain in the feed with every rider's grooves, planning a line with legal-move rings and a jump hint, the skier dropping in, and the result card showing a Perfect Line of 100 with a Clean line badge](https://raw.githubusercontent.com/Madhavan20906/Untracked-Powder/master/docs/screens.png)
 
+<div align="center">
 <sub>Screens from v0.0.19 in the local design preview, where the other riders are simulated. On Reddit every groove is a real player.</sub>
+</div>
+
+---
 
 ## Try it in 60 seconds
 
