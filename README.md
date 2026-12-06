@@ -7,9 +7,9 @@
 A daily powder-line puzzle for Reddit, built on Devvit Web. Every day at 00:00 UTC fresh snow falls on a new mountain. You get one run: draw your line from the summit gates to the lodge. Every redditor who rides before you leaves tracks, and tracked snow is worth less, so the best line keeps moving all day.
 
 <p>
-  <img src="https://raw.githubusercontent.com/Madhavan20906/untrackedpowder/master/docs/preview-inline.png" alt="Untracked Powder feed card: today's mountain with every rider's grooves" width="300">
-  <img src="https://raw.githubusercontent.com/Madhavan20906/untrackedpowder/master/docs/preview-ride.png" alt="Mid-ride: landing a cliff jump" width="220">
-  <img src="https://raw.githubusercontent.com/Madhavan20906/untrackedpowder/master/docs/preview-result.png" alt="Result card with Line IQ and the best-line ghost" width="220">
+  <img src="https://raw.githubusercontent.com/Madhavan20906/Untracked-Powder/master/docs/preview-inline.png" alt="Untracked Powder feed card: today's mountain with every rider's grooves" width="300">
+  <img src="https://raw.githubusercontent.com/Madhavan20906/Untracked-Powder/master/docs/preview-ride.png" alt="Mid-ride: landing a cliff jump" width="220">
+  <img src="https://raw.githubusercontent.com/Madhavan20906/Untracked-Powder/master/docs/preview-result.png" alt="Result card with Line IQ and the best-line ghost" width="220">
 </p>
 
 ## How to play

@@ -4,7 +4,7 @@
 
 **Demo subreddit:** https://www.reddit.com/r/untrackedpowder_dev/ (play the pinned post)
 **App listing:** https://developers.reddit.com/apps/untrackedpowder
-**Code:** https://github.com/Madhavan20906/untrackedpowder
+**Code:** https://github.com/Madhavan20906/Untracked-Powder
 
 ## Inspiration
 Powder days are the most communal-yet-competitive mornings there are. Everyone wants fresh snow, everyone can see where everyone else went, and the best line keeps moving as the mountain gets tracked out. We wanted a daily puzzle where the rest of Reddit *is* the puzzle.
