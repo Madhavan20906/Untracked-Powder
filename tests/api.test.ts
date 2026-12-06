@@ -45,11 +45,11 @@ vi.mock('@devvit/web/server', () => {
     context: h.ctx,
     realtime: { send: async (_ch: string, msg: unknown) => { h.sent.push(msg); } },
     reddit: {
-      setUserFlair: async () => undefined, submitComment: async () => undefined,
-      getPostById: async () => ({ title: 'Untracked Powder #1 · Test', stickied: true }),
+      setUserFlair: async () => undefined, submitComment: async () => undefined, setPostFlair: async () => undefined,
+      getPostById: async () => ({ title: 'Untracked Powder #1 · Test', stickied: true, flair: { text: 'Bluebird · Dusk' } }),
       getComments: () => ({ all: async () => [{ body: '**Patrol report: X (#0)**' }, { body: '**u/alice** rode Untracked Powder #1 · X' }] }),
       getSubredditByName: async () => ({ getUserFlair: async () => ({ users: [{ user: 'alice', flairText: '❄ Rookie' }] }) }),
-      getSnoovatarUrl: async () => undefined,
+      getSnoovatarUrl: async (u: string) => (u === 'alice' ? 'https://i.redd.it/alice.png' : undefined),
     },
     settings: { get: async () => false },
   };
@@ -196,17 +196,27 @@ describe('API: Line IQ ranking and pre-ride visibility', () => {
     expect(h.strings.has(K.runLock(today))).toBe(false); // lock released
   });
 
-  it('health check reports post, pin, patrol report, flair, avatars and shares without changing anything', async () => {
+  it('health check reports post, pin, post flair, patrol report, user flair, avatars and shares without changing runs', async () => {
     as('t2_a', 'alice');
     await ride(best);
     const before = JSON.stringify([...h.hashes.get(K.runs(today))!]);
     const { healthCheck } = await import('../src/server/core/health.ts');
     const lines = await healthCheck('alice');
-    expect(lines.join(' | ')).toMatch(/pinned OK/);
+    expect(lines.join(' | ')).toMatch(/pinned OK · post flair: "Bluebird · Dusk" OK/);
     expect(lines.join(' | ')).toMatch(/patrol report on today's post: found OK/);
-    expect(lines.join(' | ')).toMatch(/runs today: 1 .*share comments on post: 1/);
+    expect(lines.join(' | ')).toMatch(/runs today: 1 · with avatar saved: 1 .*share comments on post: 1/);
     expect(lines.join(' | ')).toMatch(/flair: 1\/1 riders have flair · yours: "❄ Rookie" OK/);
-    expect(lines.join(' | ')).toMatch(/your snoovatar: Reddit returned none/);
+    expect(lines.join(' | ')).toMatch(/your snoovatar: found OK · context field empty/);
     expect(JSON.stringify([...h.hashes.get(K.runs(today))!])).toBe(before);
+  });
+
+  it('saves the snoovatar from reddit.getSnoovatarUrl when the context field is empty, and caches "none"', async () => {
+    as('t2_a', 'alice');
+    await ride(best);
+    expect(JSON.parse(h.hashes.get(K.runs(today))!.get('t2_a')!).a).toBe('https://i.redd.it/alice.png');
+    as('t2_b', 'bob');
+    await ride(other);
+    expect(JSON.parse(h.hashes.get(K.runs(today))!.get('t2_b')!).a).toBeUndefined();
+    expect(h.strings.get(K.avatar('bob'))).toBe('none');
   });
 });

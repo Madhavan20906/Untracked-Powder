@@ -13,7 +13,7 @@ import { rankFor } from '../../shared/progress.ts';
 import { solve } from '../../shared/solver.ts';
 import { CLIFF } from '../../shared/types.ts';
 import { ensureDay } from '../core/days.ts';
-import {
+import { avatarFor,
   emptyStats, getHistory, getMeta, getRecent, getRiders, getRun, getStats, getTracks, K, lbBandTop, lbScore, rateOk, RECENT_KEEP, recentMember, withRunLock,
 } from '../core/store.ts';
 
@@ -89,7 +89,8 @@ api.get('/init', async (c) => {
     const unlocked = Boolean(runRec) || !isToday;
     const me: InitResponse['me'] = { loggedIn: Boolean(userId), stats, history: userId ? await getHistory(userId, today) : [] };
     if (context.username) me.username = context.username;
-    if (context.snoovatar) me.snoovatar = context.snoovatar;
+    const myAvatar = context.username ? await avatarFor(context.username, context.snoovatar) : undefined;
+    if (myAvatar) me.snoovatar = myAvatar;
     if (userId && runRec) me.run = await withRank(day.dayId, userId, runRec, stats);
     const res: InitResponse = {
       day, isToday, tracks, riders, recent: forViewer(recent, unlocked), me,
@@ -128,7 +129,7 @@ api.post('/run', async (c) => {
       return fail(c, 409, { error: 'exists', message: 'You already rode today.', run: await withRank(day.dayId, userId, existing, await getStats(userId)) });
     }
     const rewinds = parseRewinds((body as { rewinds?: unknown } | null)?.rewinds);
-    const avatar = context.snoovatar;
+    const avatar = await avatarFor(username, context.snoovatar);
     // Snapshot, score, claim and leave tracks under one lock: simultaneous drops are scored in order
     // null: you already had a run (claim lost), or the lock stayed busy
     const record = await withRunLock(day.dayId, async () => {

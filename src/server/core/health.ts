@@ -1,10 +1,12 @@
 import { context, redis, reddit } from '@devvit/web/server';
 import type { RunRecord } from '../../shared/api.ts';
 import { addDays, dayIdFor } from '../../shared/daily.ts';
-import { getMeta, K } from './store.ts';
+import { setDayFlair } from './days.ts';
+import { avatarFor, getMeta, K } from './store.ts';
 
 /**
- * Read-only check of the Reddit-native features (post, pin, patrol report, flair, avatars, share comments).
+ * Checks the Reddit-native features (post, pin, post flair, patrol report, user flair, avatars, share comments).
+ * Gameplay data is only read; it sets today's post flair if missing and refreshes the caller's avatar cache.
  * Every line goes to the server log (`devvit logs`), so it can be verified without screenshots.
  */
 export async function healthCheck(username: string | undefined): Promise<string[]> {
@@ -17,8 +19,10 @@ export async function healthCheck(username: string | undefined): Promise<string[
   const today = dayIdFor(Date.now());
   const meta = await getMeta(today);
   if (!meta) { say(`today ${today}: no post yet`); return out; }
+  // posts made before post flair existed get it here (idempotent)
+  const flairErr = await setDayFlair(meta.postId, today, meta.condition);
   const post = await attempt('today post', () => reddit.getPostById(meta.postId as `t3_${string}`));
-  if (post) say(`today post: "${post.title}" · ${post.stickied ? 'pinned OK' : 'NOT pinned'}`);
+  if (post) say(`today post: "${post.title}" · ${post.stickied ? 'pinned OK' : 'NOT pinned'} · post flair: ${post.flair?.text ? `"${post.flair.text}" OK` : `NONE${flairErr ? ` (${flairErr})` : ''}`}`);
 
   const comments = (await attempt('comments', () => reddit.getComments({ postId: meta.postId as `t3_${string}`, limit: 100, pageSize: 100 }).all())) ?? [];
   const yMeta = await getMeta(addDays(today, -1));
@@ -42,8 +46,9 @@ export async function healthCheck(username: string | undefined): Promise<string[
   }
 
   if (username) {
-    const url = await attempt('snoovatar', () => reddit.getSnoovatarUrl(username));
-    say(`your snoovatar: ${url ? 'found OK' : 'Reddit returned none (initials are shown instead)'}`);
+    await redis.del(K.avatar(username)); // ask Reddit afresh
+    const url = await attempt('snoovatar', () => avatarFor(username, context.snoovatar));
+    say(`your snoovatar: ${url ? 'found OK' : 'Reddit returned none (initials are shown instead)'} · context field ${context.snoovatar ? 'set' : 'empty'}`);
   }
   return out;
 }

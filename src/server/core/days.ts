@@ -1,7 +1,8 @@
 import { context, realtime, redis, reddit } from '@devvit/web/server';
 import type { DayMeta, FtPostData, RealtimeMsg, RunRecord } from '../../shared/api.ts';
 import { channelFor } from '../../shared/api.ts';
-import { addDays, CONDITION_LABEL, dayIdFor, daysBetween, STORM_KEEP } from '../../shared/daily.ts';
+import { addDays, CONDITION_LABEL, dayIdFor, dayLabel, daysBetween, STORM_KEEP } from '../../shared/daily.ts';
+import type { Condition } from '../../shared/types.ts';
 import { generateDay } from '../../shared/generator.ts';
 import { getMeta, getRiders, K } from './store.ts';
 
@@ -50,6 +51,7 @@ export async function ensureDay(dayId: string): Promise<DayMeta | null> {
     await redis.set(K.post(post.id), dayId);
     await redis.zAdd(K.days, { member: dayId, score: dayNumber });
     await redis.set(K.today, dayId);
+    await setDayFlair(post.id, dayId, meta.condition);
 
     try {
       await post.sticky(1);
@@ -113,4 +115,17 @@ export async function stormTick(now: number): Promise<boolean> {
     await realtime.send<RealtimeMsg>(channelFor(dayId), { kind: 'refill', ts: now });
   } catch { /* ignore */ }
   return true;
+}
+
+const FLAIR_BG: Record<Condition, string> = { bluebird: '#2F6FB0', storm: '#4A5568', big: '#7A3B2E' };
+
+/** Post flair names the day ("Bluebird · Dusk", "Storm Day"); never blocks posting. Returns an error text or null. */
+export async function setDayFlair(postId: string, dayId: string, condition: Condition): Promise<string | null> {
+  try {
+    await reddit.setPostFlair({ subredditName: context.subredditName, postId: postId as `t3_${string}`, text: dayLabel(dayId, condition), backgroundColor: FLAIR_BG[condition], textColor: 'light' });
+    return null;
+  } catch (err) {
+    console.error('[ft] post flair', postId, err);
+    return String(err).slice(0, 120);
+  }
 }

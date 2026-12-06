@@ -1,4 +1,4 @@
-import { redis } from '@devvit/web/server';
+import { redis, reddit } from '@devvit/web/server';
 import type { DayMeta, RecentLine, RunRecord, UserStats } from '../../shared/api.ts';
 import { EMPTY_STATS } from '../../shared/api.ts';
 import type { DayIQ } from '../../shared/api.ts';
@@ -18,6 +18,7 @@ export const K = {
   recent: (d: string) => `ft:day:${d}:recent`,
   refill: (d: string) => `ft:day:${d}:refill`,
   runLock: (d: string) => `ft:day:${d}:runlock`,
+  avatar: (u: string) => `ft:avatar:${u.toLowerCase()}`,
   post: (p: string) => `ft:post:${p}`,
   user: (u: string) => `ft:user:${u}`,
   hist: (u: string) => `ft:user:${u}:hist`,
@@ -134,4 +135,23 @@ export async function withRunLock<T>(dayId: string, fn: () => Promise<T>): Promi
 export async function rateOk(userId: string, action: string, seconds: number): Promise<boolean> {
   const res = await redis.set(K.rate(userId, action), '1', { nx: true, expiration: new Date(Date.now() + seconds * 1000) });
   return Boolean(res);
+}
+
+/**
+ * The player's snoovatar URL. context.snoovatar is experimental and often empty, so fall back to
+ * reddit.getSnoovatarUrl; found URLs are cached 30 days, "none" for 6 hours so a new avatar shows up the same day.
+ */
+export async function avatarFor(username: string, fromContext: string | undefined): Promise<string | undefined> {
+  const key = K.avatar(username);
+  if (fromContext) {
+    await redis.set(key, fromContext, { expiration: new Date(Date.now() + 30 * 86_400_000) });
+    return fromContext;
+  }
+  const cached = await redis.get(key);
+  if (cached) return cached === 'none' ? undefined : cached;
+  let url: string | undefined;
+  try { url = await reddit.getSnoovatarUrl(username); } catch (err) { console.error('[ft] snoovatar', username, err); }
+  await redis.set(key, url ?? 'none', { expiration: new Date(Date.now() + (url ? 30 * 86_400_000 : 6 * 3_600_000)) });
+  console.log(`[ft] snoovatar for ${username}: ${url ? 'found' : 'none'}`);
+  return url;
 }
