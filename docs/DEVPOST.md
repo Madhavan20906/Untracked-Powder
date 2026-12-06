@@ -50,7 +50,5 @@ Freshness tiers scale with the day's rider count (fresh / soft ≤8% / chopped �
 Seasons with a running mountain map, cross-subreddit mountains, community-voted conditions, and replays of the Line of the Day.
 
 ## Screenshots to attach
-1. Feed card with live grooves (`docs/preview-inline.png`; replace with a real-subreddit capture)
-2. Planning a line with the legal-move rings (`docs/preview-plan.png`)
-3. Mid-ride: spray and the CARVE ×3 popup (capture one on Reddit while filming)
-4. Result card with the best-line ghost (`docs/preview-result.png`)
+1. `docs/screens.png`: feed card, planning with legal-move rings and a hint, the ride, the result card (Perfect Line, Clean line)
+2. `docs/conditions.png`: golden hour, Storm Day, night, Big Mountain
