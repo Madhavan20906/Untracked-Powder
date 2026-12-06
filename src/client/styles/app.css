@@ -1,6 +1,13 @@
 /* ── inline (feed) */
 .inline { position: relative; height: 100%; overflow: hidden; }
-.inline-top { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+.inline-top { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none; }
+.inline-top > svg { flex: none; }
+/* phone feed card: date on one line, conditions under it, so the wordmark keeps its size */
+@media (max-width: 559px) {
+  .inline-chip { display: flex; flex-direction: column; align-items: flex-end; gap: 0; height: auto; line-height: 1.4; padding-block: 4px; border-radius: 12px; }
+  .inline-chip .chip-sep { display: none; }
+  .inline-chip .chip-cond { display: block; }
+}
 .inline-panel { position: absolute; padding: 14px 16px 14px; display: flex; flex-direction: column; gap: 6px; }
 .is-narrow .inline-panel { left: 8px; right: 8px; bottom: 8px; }
 .is-wide .inline-panel { right: 12px; bottom: 12px; max-height: calc(100% - 64px); width: 276px; padding: 20px; }

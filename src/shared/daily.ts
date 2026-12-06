@@ -36,6 +36,12 @@ export const skyFor = (dayId: string): Sky | null =>
   conditionFor(dayId) === 'bluebird' ? SKIES[hash32(`${APP_SALT}:${dayId}:sky`) % SKIES.length]! : null;
 export const SKY_LABEL: Record<Sky, string> = { midday: 'Midday', golden: 'Golden hour', dusk: 'Dusk', night: 'Night' };
 /** "Bluebird · Dusk", or just the condition on storm and big-mountain days. */
+/** The day's calendar date, e.g. "Sun, Dec 6": the UTC day the mountain belongs to, the same for every player. */
+export const dayDate = (dayId: string): string => {
+  const t = Date.parse(`${dayId}T00:00:00Z`);
+  return Number.isNaN(t) ? '' : new Date(t).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+};
+
 export const dayLabel = (dayId: string, condition: Condition): string => {
   const sky = condition === 'bluebird' ? skyFor(dayId) : null;
   return sky ? `${CONDITION_LABEL[condition]} · ${SKY_LABEL[sky]}` : CONDITION_LABEL[condition];

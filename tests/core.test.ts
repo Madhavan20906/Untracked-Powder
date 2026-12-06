@@ -225,7 +225,7 @@ describe('leaderboard: Line IQ alone decides rank', () => {
 
 describe('daily sky (art only)', () => {
   it('bluebird days get a fixed sky; storm and big-mountain days get none; all four skies occur', async () => {
-    const { skyFor, dayLabel } = await import('../src/shared/daily.ts');
+    const { skyFor, dayLabel, dayDate } = await import('../src/shared/daily.ts');
     const seen = new Set<string>();
     for (let i = 0; i < 120; i++) {
       const d = addDays('2026-12-01', i);
@@ -237,5 +237,8 @@ describe('daily sky (art only)', () => {
     expect([...seen].sort()).toEqual(['dusk', 'golden', 'midday', 'night']);
     expect(dayLabel('2026-12-09', 'bluebird')).toBe('Bluebird · Night');
     expect(dayLabel('2026-12-08', 'storm')).toBe('Storm Day');
+    expect(dayDate('2026-12-06')).toBe('Sun, Dec 6');
+    expect(dayDate('2027-01-01')).toBe('Fri, Jan 1');
+    expect(dayDate('')).toBe('');
   });
 });

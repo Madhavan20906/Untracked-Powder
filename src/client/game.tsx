@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { canRunAsUser, context, navigateTo, showLoginPrompt } from '@devvit/web/client';
 import type { ArchiveDay, DayMeta, LbRow, RecentLine, RunError, RunResult } from '../shared/api.ts';
 import { rewindText } from '../shared/api.ts';
-import { addDays, CONDITION_LABEL, conditionFor, dayLabel } from '../shared/daily.ts';
+import { addDays, CONDITION_LABEL, conditionFor, dayDate, dayLabel } from '../shared/daily.ts';
 import { decodeLine } from '../shared/encoding.ts';
 import { f100For, iqLabel, lineIQ, rowTiersOf, scoreLine, tiersFor, trackedCount } from '../shared/rules.ts';
 import { iqTrend, needText, rankFor } from '../shared/progress.ts';
@@ -596,7 +596,7 @@ function Game() {
         <div className="hud-title">
           <h1 className="display">{name || ' '}</h1>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            <span className="chip num">#{dayNumber} · {dayLabel(meta?.dayId ?? m?.dayId ?? '', condition)}</span>
+            <span className="chip num">#{dayNumber} · {dayDate(meta?.dayId ?? m?.dayId ?? '')} · {dayLabel(meta?.dayId ?? m?.dayId ?? '', condition)}</span>
             {isPractice ? <span className="chip" style={{ background: 'var(--lodge)', color: 'var(--night)' }}>Practice · not ranked</span> : null}
             {!isPractice && init?.nextStormAt && nextHour < init.nextDayAt ? <span className="chip num">Refill in {countdown(nextHour - now)}</span> : null}
           </div>
