@@ -1,18 +1,24 @@
+<div align="center">
+
 # Untracked Powder
 
 **Fresh snow. One run. Find the line nobody took.**
 
+</div>
+
 Untracked Powder is a daily ski-line puzzle built for Reddit with Devvit Web. Every day at midnight UTC the subreddit gets one new mountain under fresh snow. Everyone plays the same mountain, there's one scored run that counts, and the community's lines build up live on the post in the feed.
 
 ![Four screens of Untracked Powder: today's mountain in the feed card with every rider's grooves, planning a line with legal-move rings and the "Go straight 2 cells to jump" hint, the skier dropping in, and the result card with a Perfect Line of 100, a Clean line badge, rank, streak chain, patrol rank and the Share to comments button](https://raw.githubusercontent.com/Madhavan20906/Untracked-Powder/master/docs/screens.png)
+
+<div align="center">
+<sub>Screenshots are from the local design preview, where the other riders are simulated. On Reddit every groove is a real player.</sub>
+</div>
 
 The twist is that **every rider before you leaves tracks, and tracked snow is worth less**. The obvious line is gone within the hour, so the best line at 9 am is not the best line at 9 pm. Each run is a short puzzle about reading the snow the crowd left behind, not reflexes. A Bluebird mountain takes about a minute; a Saturday Big Mountain takes real thought.
 
 | App | Play it | Source | License |
 | :--- | :--- | :--- | :--- |
 | [developers.reddit.com/apps/untrackedpowder](https://developers.reddit.com/apps/untrackedpowder) | [r/untrackedpowder_dev](https://www.reddit.com/r/untrackedpowder_dev/) (today's mountain is the **pinned post**) | <https://github.com/Madhavan20906/Untracked-Powder> | [MIT](LICENSE) |
-
-<sub>Screenshots are from the local design preview, where the other riders are simulated. On Reddit every groove is a real player.</sub>
 
 ---
 
