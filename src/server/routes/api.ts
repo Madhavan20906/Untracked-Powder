@@ -48,6 +48,11 @@ async function topRows(dayId: string, viewer: string | undefined, unlocked: bool
     if (ids[i] === viewer) row.me = true;
     return [row];
   });
+  // runs saved before the avatar fallback: use the player's cached avatar, if any (no Reddit call here)
+  await Promise.all(rows.filter((r) => !r.a).map(async (r) => {
+    const v = await redis.get(K.avatar(r.u));
+    if (v && v !== 'none') r.a = v;
+  }));
   const ranks = sharedRanks(rows.map((r) => r.iq));
   return rows.map((r, i) => ({ ...r, rank: ranks[i]! }));
 }

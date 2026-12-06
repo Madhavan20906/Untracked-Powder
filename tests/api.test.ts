@@ -55,6 +55,11 @@ vi.mock('@devvit/web/server', () => {
   };
 });
 
+// profile lookup (Devvit internal client): carol has only a profile icon, Reddit-escaped
+vi.mock('@devvit/shared-types/server/get-devvit-config.js', () => ({
+  getDevvitConfig: () => ({ use: () => ({ UserAbout: async ({ username }: { username: string }) => ({ data: username === 'carol' ? { iconImg: 'https://styles.redditmedia.com/c.png?a=1&amp;b=2' } : {} }) }) }),
+}));
+
 const { api } = await import('../src/server/routes/api.ts');
 const { K, lbScore } = await import('../src/server/core/store.ts');
 const { dayIdFor, weekIdFor } = await import('../src/shared/daily.ts');
@@ -218,5 +223,13 @@ describe('API: Line IQ ranking and pre-ride visibility', () => {
     await ride(other);
     expect(JSON.parse(h.hashes.get(K.runs(today))!.get('t2_b')!).a).toBeUndefined();
     expect(h.strings.get(K.avatar('bob'))).toBe('none');
+    as('t2_c', 'carol');
+    await (await get('/init'));
+    expect(h.strings.get(K.avatar('carol'))).toBe('https://styles.redditmedia.com/c.png?a=1&b=2');
+    // bob's run has no avatar; once his avatar is cached the board shows it
+    h.strings.set(K.avatar('bob'), 'https://i.redd.it/bob.png');
+    as('t2_a', 'alice');
+    const rows = await get('/leaderboard?kind=today').then((r) => r['rows'] as { u: string; a?: string }[]);
+    expect(rows.find((r) => r.u === 'bob')?.a).toBe('https://i.redd.it/bob.png');
   });
 });

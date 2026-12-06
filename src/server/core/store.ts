@@ -1,4 +1,6 @@
-import { redis, reddit } from '@devvit/web/server';
+import { context, redis, reddit } from '@devvit/web/server';
+import { getDevvitConfig } from '@devvit/shared-types/server/get-devvit-config.js';
+import { UsersDefinition, type Users } from '@devvit/protos/types/devvit/plugin/redditapi/users/users_svc.js';
 import type { DayMeta, RecentLine, RunRecord, UserStats } from '../../shared/api.ts';
 import { EMPTY_STATS } from '../../shared/api.ts';
 import type { DayIQ } from '../../shared/api.ts';
@@ -149,9 +151,28 @@ export async function avatarFor(username: string, fromContext: string | undefine
   }
   const cached = await redis.get(key);
   if (cached) return cached === 'none' ? undefined : cached;
-  let url: string | undefined;
-  try { url = await reddit.getSnoovatarUrl(username); } catch (err) { console.error('[ft] snoovatar', username, err); }
+  const { url, source } = await lookupAvatar(username);
   await redis.set(key, url ?? 'none', { expiration: new Date(Date.now() + (url ? 30 * 86_400_000 : 6 * 3_600_000)) });
-  console.log(`[ft] snoovatar for ${username}: ${url ? 'found' : 'none'}`);
+  console.log(`[ft] snoovatar for ${username}: ${source}`);
   return url;
+}
+
+/**
+ * getSnoovatarUrl comes back empty for some accounts that have an avatar, so fall back to the profile's
+ * snoovatarImg / iconImg. Both calls are guarded: if Devvit renames its internals we only lose the avatar.
+ */
+export async function lookupAvatar(username: string): Promise<{ url?: string; source: string }> {
+  try {
+    const url = await reddit.getSnoovatarUrl(username);
+    if (url) return { url, source: 'snoovatar' };
+  } catch { /* try the profile next */ }
+  try {
+    // shortcut: @devvit/web has no public field for the profile picture; switch to it if one is added.
+    const about = await getDevvitConfig().use<Users>(UsersDefinition).UserAbout({ username }, context.metadata);
+    const raw = about.data?.snoovatarImg || about.data?.iconImg;
+    if (raw) return { url: raw.replace(/&amp;/g, '&'), source: about.data?.snoovatarImg ? 'profile snoovatar' : 'profile icon' };
+  } catch (err) {
+    return { source: `none (profile lookup failed: ${String(err).slice(0, 80)})` };
+  }
+  return { source: 'none' };
 }
