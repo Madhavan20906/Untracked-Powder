@@ -44,7 +44,13 @@ vi.mock('@devvit/web/server', () => {
     redis,
     context: h.ctx,
     realtime: { send: async (_ch: string, msg: unknown) => { h.sent.push(msg); } },
-    reddit: { setUserFlair: async () => undefined, submitComment: async () => undefined },
+    reddit: {
+      setUserFlair: async () => undefined, submitComment: async () => undefined,
+      getPostById: async () => ({ title: 'Untracked Powder #1 · Test', stickied: true }),
+      getComments: () => ({ all: async () => [{ body: '**Patrol report: X (#0)**' }, { body: '**u/alice** rode Untracked Powder #1 · X' }] }),
+      getSubredditByName: async () => ({ getUserFlair: async () => ({ users: [{ user: 'alice', flairText: '❄ Rookie' }] }) }),
+      getSnoovatarUrl: async () => undefined,
+    },
     settings: { get: async () => false },
   };
 });
@@ -188,5 +194,19 @@ describe('API: Line IQ ranking and pre-ride visibility', () => {
     expect(runs[0]!.iq).toBe(100);
     expect(runs[1]!.iq).toBeLessThan(100);
     expect(h.strings.has(K.runLock(today))).toBe(false); // lock released
+  });
+
+  it('health check reports post, pin, patrol report, flair, avatars and shares without changing anything', async () => {
+    as('t2_a', 'alice');
+    await ride(best);
+    const before = JSON.stringify([...h.hashes.get(K.runs(today))!]);
+    const { healthCheck } = await import('../src/server/core/health.ts');
+    const lines = await healthCheck('alice');
+    expect(lines.join(' | ')).toMatch(/pinned OK/);
+    expect(lines.join(' | ')).toMatch(/patrol report on today's post: found OK/);
+    expect(lines.join(' | ')).toMatch(/runs today: 1 .*share comments on post: 1/);
+    expect(lines.join(' | ')).toMatch(/flair: 1\/1 riders have flair · yours: "❄ Rookie" OK/);
+    expect(lines.join(' | ')).toMatch(/your snoovatar: Reddit returned none/);
+    expect(JSON.stringify([...h.hashes.get(K.runs(today))!])).toBe(before);
   });
 });

@@ -61,6 +61,13 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-today"
+      },
+      {
+        "label": "Untracked Powder: health check",
+        "description": "Checks the pinned post, patrol report, flair, avatars and share comments; results go to the app logs",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/health"
       }
     ]
   },

@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { context } from '@devvit/web/server';
 import { dayIdFor } from '../../shared/daily.ts';
 import { ensureDay, stormTick } from '../core/days.ts';
+import { healthCheck } from '../core/health.ts';
 
 export const internal = new Hono();
 
@@ -42,4 +43,14 @@ internal.post('/menu/post-today', async (c) => {
   const meta = await ensureDay(dayIdFor(Date.now()));
   if (!meta) return c.json({ showToast: 'Still grooming. Try again in a minute.' });
   return c.json({ navigateTo: `https://www.reddit.com/r/${context.subredditName}/comments/${meta.postId.replace('t3_', '')}` });
+});
+
+internal.post('/menu/health', async (c) => {
+  try {
+    const lines = await healthCheck(context.username ?? undefined);
+    return c.json({ showToast: `Health check done (${lines.filter((l) => /NOT|NONE|ERROR/.test(l)).length} issues). Details are in the app logs.` });
+  } catch (err) {
+    console.error('[ft] health', err);
+    return c.json({ showToast: 'Health check failed. Details are in the app logs.' });
+  }
 });
