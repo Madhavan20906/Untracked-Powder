@@ -10,7 +10,7 @@ Untracked Powder is a daily puzzle game that runs inside Reddit posts, built on 
 | **App** | [developers.reddit.com/apps/untrackedpowder](https://developers.reddit.com/apps/untrackedpowder) |
 | **Code** | [github.com/Madhavan20906/Untracked-Powder](https://github.com/Madhavan20906/Untracked-Powder) |
 | **Built with** | Devvit Web 0.15.6 · TypeScript · React 19 · Hono · Redis · Canvas2D · Vitest |
-| **License** | [BSD-3-Clause](LICENSE) |
+| **License** | [MIT](LICENSE) |
 
 <p align="center">
   <img src="docs/preview-inline.png" alt="Feed card: Granite Headwall, #12 · Mon, Dec 7 · Bluebird · Golden hour, with every rider's grooves on the snow and a Drop in button" width="260">
@@ -466,4 +466,4 @@ The local preview accepts query parameters, e.g. `preview.html?view=game&riders=
 - Fonts: Big Shoulders Display, Barlow and Barlow Condensed (SIL Open Font License), bundled via Fontsource.
 - Built on Reddit's [Developer Platform](https://developers.reddit.com/) (Devvit Web).
 
-Licensed under the [BSD 3-Clause License](LICENSE).
+Licensed under the [MIT License](LICENSE). Third-party notices (the Devvit template's BSD-3-Clause notice and the font licenses) are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -596,7 +596,9 @@ function Game() {
         <div className="hud-title">
           <h1 className="display">{name || ' '}</h1>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            <span className="chip num">#{dayNumber} · {dayDate(meta?.dayId ?? m?.dayId ?? '')} · {dayLabel(meta?.dayId ?? m?.dayId ?? '', condition)}</span>
+            {/* two chips so long sky labels ("Golden hour") wrap instead of running under the buttons */}
+            <span className="chip num">#{dayNumber} · {dayDate(meta?.dayId ?? m?.dayId ?? '')}</span>
+            <span className="chip num">{dayLabel(meta?.dayId ?? m?.dayId ?? '', condition)}</span>
             {isPractice ? <span className="chip" style={{ background: 'var(--lodge)', color: 'var(--night)' }}>Practice · not ranked</span> : null}
             {!isPractice && init?.nextStormAt && nextHour < init.nextDayAt ? <span className="chip num">Refill in {countdown(nextHour - now)}</span> : null}
           </div>
