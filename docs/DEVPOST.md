@@ -51,6 +51,6 @@ Seasons with a running mountain map, cross-subreddit mountains, community-voted 
 
 ## Screenshots to attach
 1. Feed card with live grooves (`docs/preview-inline.png`; replace with a real-subreddit capture)
-2. Planning a line with the legal-move rings
-3. Mid-ride: spray and the CARVE ×3 popup (`docs/preview-ride.png`)
+2. Planning a line with the legal-move rings (`docs/preview-plan.png`)
+3. Mid-ride: spray and the CARVE ×3 popup (capture one on Reddit while filming)
 4. Result card with the best-line ghost (`docs/preview-result.png`)
