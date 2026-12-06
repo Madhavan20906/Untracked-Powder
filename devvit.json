@@ -56,7 +56,7 @@
   "menu": {
     "items": [
       {
-        "label": "Untracked: post today's mountain",
+        "label": "Untracked Powder: post today's mountain",
         "description": "Creates today's mountain if it doesn't exist yet (safe to repeat)",
         "location": "subreddit",
         "forUserType": "moderator",

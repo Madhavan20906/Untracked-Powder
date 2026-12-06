@@ -3,17 +3,17 @@ import { useEffect, useRef, useState } from 'react';
 import type { DayIQ } from '../../shared/api.ts';
 import { initials } from '../lib/game.ts';
 
-/** UNTRACKED with two ski grooves carving under the letters. */
+/** UNTRACKED POWDER with two ski grooves carving under the letters. */
 export function Wordmark({ size = 22, tone = 'light' }: { size?: number; tone?: 'light' | 'dark' }) {
   const fill = tone === 'light' ? '#F5F8FC' : '#0E1A2B';
-  const w = size * 5.75;
+  const w = size * 10.25;
   return (
-    <svg width={w} height={size * 1.44} viewBox="0 0 143 36" role="img" aria-label="Untracked">
+    <svg width={w} height={size * 1.44} viewBox="0 0 256 36" role="img" aria-label="Untracked Powder">
       <text x="0" y="24" fill={fill} style={{ font: '900 28px "Big Shoulders Display", Impact, sans-serif', letterSpacing: '0.5px' }}>
-        UNTRACKED
+        UNTRACKED POWDER
       </text>
-      <path d="M2 30 C 36 27, 62 34, 92 30 S 132 28, 141 27" stroke="#FF5A1F" strokeWidth="1.6" fill="none" strokeLinecap="round" />
-      <path d="M2 33.5 C 36 30.5, 62 37.5, 92 33.5 S 132 31.5, 141 30.5" stroke="#FF5A1F" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+      <path d="M2 30 C 64 27, 111 34, 165 30 S 236 28, 254 27" stroke="#FF5A1F" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+      <path d="M2 33.5 C 64 30.5, 111 37.5, 165 33.5 S 236 31.5, 254 30.5" stroke="#FF5A1F" strokeWidth="1.6" fill="none" strokeLinecap="round" />
     </svg>
   );
 }

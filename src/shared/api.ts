@@ -109,7 +109,7 @@ export const EMPTY_STATS: UserStats = {
 export function shareCard(dayNumber: number, name: string, username: string, r: Pick<RunRecord, 'iq' | 'score' | 'freshCuts' | 'rowTiers' | 'rewinds'>): string {
   const em: Record<string, string> = { '0': '✨', '1': '❄️', '2': '🌫️', '3': '🟫', j: '🪂' };
   const row = [...r.rowTiers].map((t) => em[t] ?? '').join('') + '🏁';
-  return `**u/${username}** rode Untracked #${dayNumber} · ${name}\n\nLine IQ ${r.iq} · ${r.score.toLocaleString('en-US')} pts · ${r.freshCuts} fresh cuts${rewindText(r.rewinds, ' · ')}\n\n${row}`;
+  return `**u/${username}** rode Untracked Powder #${dayNumber} · ${name}\n\nLine IQ ${r.iq} · ${r.score.toLocaleString('en-US')} pts · ${r.freshCuts} fresh cuts${rewindText(r.rewinds, ' · ')}\n\n${row}`;
 }
 
 /** Client-reported rewind count, clamped; anything else is treated as unknown. */

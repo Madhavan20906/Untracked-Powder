@@ -33,7 +33,7 @@ export async function ensureDay(dayId: string): Promise<DayMeta | null> {
     if (winner) await redis.hSet(K.day(yesterday), { bestU: winner.u, bestIQ: String(winner.iq) });
     const signName = winner ? `u/${winner.u}'s Drop` : 'Unclaimed';
     const postData: FtPostData = { dayId, attempt: mountain.attempt, dayNumber, signName };
-    const title = `Untracked #${dayNumber} · ${mountain.name} · ${CONDITION_LABEL[mountain.condition]}`;
+    const title = `Untracked Powder #${dayNumber} · ${mountain.name} · ${CONDITION_LABEL[mountain.condition]}`;
     const post = await reddit.submitCustomPost({
       subredditName: context.subredditName,
       title,
