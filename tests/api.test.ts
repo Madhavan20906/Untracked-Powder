@@ -231,5 +231,8 @@ describe('API: Line IQ ranking and pre-ride visibility', () => {
     as('t2_a', 'alice');
     const rows = await get('/leaderboard?kind=today').then((r) => r['rows'] as { u: string; a?: string }[]);
     expect(rows.find((r) => r.u === 'bob')?.a).toBe('https://i.redd.it/bob.png');
+    const week = await get('/leaderboard?kind=week').then((r) => r['rows'] as { u: string; a?: string }[]);
+    expect(week.find((r) => r.u === 'alice')?.a).toBe('https://i.redd.it/alice.png');
+    expect(week.find((r) => r.u === 'bob')?.a).toBe('https://i.redd.it/bob.png');
   });
 });

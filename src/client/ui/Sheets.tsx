@@ -52,7 +52,7 @@ export function LeaderboardSheet({ onClose, onPick, rode, isToday }: { onClose: 
             const content = (
               <>
                 <span className="rank num">#{row.rank}</span>
-                <Avatar name={row.u} src={isLb ? row.a : undefined} />
+                <Avatar name={row.u} src={row.a} />
                 <span className="who">u/{row.u}{isLb ? <span className="sub num" style={{ display: 'block' }}>{fmt(row.score)} pts</span> : null}</span>
                 <span className="val num">{isLb ? `${row.iq}` : 'week' in row ? fmt(row.week) : `${row.streak}d`}</span>
               </>

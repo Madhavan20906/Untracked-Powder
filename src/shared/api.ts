@@ -62,8 +62,8 @@ export type DayIQ = { dayId: string; iq: number | null };
 export type RecentLine = { u: string; line: string; iq?: number | undefined; ts: number };
 
 export type LbRow = { rank: number; u: string; a?: string; iq: number; score: number; line?: string; me?: boolean };
-export type StreakRow = { rank: number; u: string; streak: number; me?: boolean };
-export type WeekRow = { rank: number; u: string; week: number; me?: boolean };
+export type StreakRow = { rank: number; u: string; a?: string; streak: number; me?: boolean };
+export type WeekRow = { rank: number; u: string; a?: string; week: number; me?: boolean };
 
 export type InitResponse = {
   day: DayMeta;

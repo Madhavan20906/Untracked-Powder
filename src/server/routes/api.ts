@@ -35,6 +35,14 @@ async function dayForRequest(): Promise<DayMeta | null> {
 }
 
 /** Today's board unlocks after your run (scores are spoilers); past days are always open. */
+/** Adds avatars to board rows that lack one (runs saved before the fallback, week and streak boards); cached per player. */
+async function fillAvatars(rows: { u: string; a?: string }[]): Promise<void> {
+  await Promise.all(rows.filter((r) => !r.a && r.u).map(async (r) => {
+    const url = await avatarFor(r.u, undefined);
+    if (url) r.a = url;
+  }));
+}
+
 async function topRows(dayId: string, viewer: string | undefined, unlocked: boolean): Promise<LbRow[]> {
   if (!unlocked) return [];
   const ids = (await redis.zRange(K.lb(dayId), 0, 9, { by: 'rank', reverse: true })).map((r) => r.member);
@@ -48,11 +56,7 @@ async function topRows(dayId: string, viewer: string | undefined, unlocked: bool
     if (ids[i] === viewer) row.me = true;
     return [row];
   });
-  // runs saved before the avatar fallback: use the player's cached avatar, if any (no Reddit call here)
-  await Promise.all(rows.filter((r) => !r.a).map(async (r) => {
-    const v = await redis.get(K.avatar(r.u));
-    if (v && v !== 'none') r.a = v;
-  }));
+  await fillAvatars(rows);
   const ranks = sharedRanks(rows.map((r) => r.iq));
   return rows.map((r, i) => ({ ...r, rank: ranks[i]! }));
 }
@@ -284,6 +288,7 @@ api.get('/leaderboard', async (c) => {
       if (t.member === userId) row.me = true;
       rows.push(row);
     }
+    await fillAvatars(rows);
     const ranks = sharedRanks(rows.map((r) => r.streak));
     return c.json({ rows: rows.map((r, i) => ({ ...r, rank: ranks[i]! })) });
   }
@@ -292,6 +297,7 @@ api.get('/leaderboard', async (c) => {
     const names = top.length ? await Promise.all(top.map((t) => redis.hGet(K.user(t.member), 'name'))) : [];
     const ranks = sharedRanks(top.map((t) => t.score));
     const rows: WeekRow[] = top.map((t, i) => ({ rank: ranks[i]!, u: names[i] ?? '', week: t.score, ...(t.member === userId ? { me: true } : {}) }));
+    await fillAvatars(rows);
     return c.json({ rows });
   }
   const day = await dayForRequest();
