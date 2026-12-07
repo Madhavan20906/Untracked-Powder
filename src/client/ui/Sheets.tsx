@@ -126,10 +126,10 @@ const Art = {
 
 export function HelpSheet({ onClose }: { onClose: () => void }) {
   const cards: [ReactNode, string, string][] = [
-    [Art.draw, 'Draw your line', 'Drag from a gate at the top down to the lodge. One cell per row, straight or one across. Read ahead: trees can box you in.'],
+    [Art.draw, 'Draw your line', 'Drag from a gate at the top down to the lodge to draw your line: one cell per row, straight or one across. Tap Undo to correct your route. Tap Drop in to ride it. Read ahead: trees can box you in.'],
     [Art.fresh, 'Fresh beats tracked', 'Every rider before you leaves tracks. Fresh snow scores full; soft, chopped and tracked-out snow score less. Stashes are deep.'],
     [Art.carve, 'Carve or fly', 'Back-to-back S-turns build a carve combo up to ×3.5. Two straight cells give you the speed to jump a cliff for air.'],
-    [Art.iq, 'Line IQ', 'Graded against the best line still open when you dropped in. Fair at 00:01 or 23:59. 100 is a Perfect Line.'],
+    [Art.iq, 'Chase the Perfect Line', 'Find the best route left on the mountain: seek fresh snow, build carve combos and jump cliffs for air. Your Line IQ is how close you came to the best score possible when you dropped in; 100 is a Perfect Line. Raw points change as the snow gets tracked, so Line IQ decides your rank. Equal IQ means equal rank.'],
     [Art.daily, 'Ride every day', 'Runs and fresh cuts raise your patrol rank, Rookie to Legend, shown as your flair. Keep your streak. The day’s best line names tomorrow’s cliff and stays in the Hall of Fame.'],
   ];
   return (
