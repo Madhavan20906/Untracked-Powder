@@ -132,7 +132,7 @@ The rules are a pure module (`src/shared/rules.ts`). The client and the server b
 - **Dead-end help:** if no legal line can reach the lodge from where you are, the game says *"Dead end. Undo N steps to find a way down."* It works out N with the same rules (`canFinish` and `undosToEscape` in `src/client/lib/planner.ts`), so it's never a guess.
 - **The live HUD** shows your rewinds, how fresh your line is so far, your carve multiplier (×1.0 to ×3.5, as five pips) and your speed (two pips; gold when you're fast enough to jump). It never shows points, so you can't probe for the answer (§5).
 - **The best-line ghost:** after your run, a switch on the result card draws *the best line still open when you dropped in* over the mountain. That way every run teaches you something.
-- **How to ride:** the **?** button opens five illustrated cards (Draw your line, Fresh beats tracked, Carve or fly, Line IQ, Ride every day) at any time.
+- **How to ride:** the **?** button opens five illustrated cards (Draw your line, Fresh beats tracked, Carve or fly, Chase the Perfect Line, Ride every day) at any time.
 
 ---
 
