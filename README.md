@@ -58,7 +58,8 @@ The twist is that **every rider before you leaves tracks, and tracked snow is wo
 4. **Rings show your legal next moves.** Trees and rocks block you, and a cliff can only be jumped with speed.
 5. **Fill every row** (16 on most days, 20 on Saturdays) and hit **Drop in**. Your skier rides the line, with a live score counter. **Skip** (or Space) jumps to the end.
 6. **Your result is your Line IQ**: how close your line came to the best line still open when you dropped in. 100 is a **Perfect Line**.
-7. **Share to comments**, check the leaderboard, and come back tomorrow to keep your streak. Your grooves stay on the mountain for everyone after you.
+7. **Not logged in?** You can look at the mountain and plan a line, but riding needs a Reddit account: the button reads **Log in to ride** and opens Reddit's login. Practice runs on past mountains work without logging in.
+8. **Share to comments**, check the leaderboard, and come back tomorrow to keep your streak. Your grooves stay on the mountain for everyone after you.
 
 ---
 
@@ -105,6 +106,7 @@ The rules are a pure module (`src/shared/rules.ts`). The client and the server b
   | Tracked out | more | ×0.1 | corduroy |
 
 - **Fresh cuts:** the cells where you were first today. The result card says *"You were first on N cells"*.
+- **First chair:** the first rider of the day gets a **First chair** badge on the result card. Until then the mountain says *"Untouched. Be the first line on Reddit today."*
 - **Line IQ:** `floor(100 × your score ÷ the best score possible on the snow as you found it)`. At the moment you drop in, the server runs the exact solver on that snapshot of the mountain, so riding at 00:01 or at 23:59 is equally fair. Raw points depend on when you rode, so they never decide rank.
 - **Verdicts** (`iqLabel`):
 
@@ -191,7 +193,7 @@ A higher score ranks higher. Each IQ owns its own band, so time can never outwei
   | Powder Hound | 14 | 100 | 0 |
   | Legend | 30 | 250 | 1 |
 
-  The result card shows your rank and exactly what the next one needs (*"Guide: 9 more fresh cuts"*).
+  The result card shows your rank and exactly what the next one needs (*"Guide: 9 more fresh cuts"*). At Legend it reads *"Top of the mountain"*. When a scored run lifts you to a new rank, the result card shows a **Rank up** badge (*"Rank up: Guide"*).
 - **You're getting better:** the result card compares your average Line IQ over the last 7 days with the 7 before (*"Avg 89 ▲20"*).
 - **Where it shows:** on the feed card (*"Ride today to keep your 3-day streak alive."*), on the result card, in the Streaks board and as your **subreddit user flair** (*"❄ Patroller · 3-day streak"*; the streak appears from 2 days).
 
@@ -241,7 +243,10 @@ The guiding rule: **the device is never trusted with anything that affects a sco
 | Simultaneous drops | Runs on the same day are scored one at a time under a short Redis lock, so every run meets the tracks of every run before it. |
 | Probing for the answer | No points are shown while planning, and every erased step is counted as a rewind. |
 | Copying the leaders | Today's scores, leaderboard and exact lines unlock only after your run. And because tracked snow is worth less, following someone's line scores worse anyway. |
-| Old posts | A run is accepted only on today's mountain. Older posts are closed and open in practice mode. |
+| Old posts | A run is accepted only on today's mountain. Older posts are closed and open in practice mode. If the day rolls over while you plan, Drop in answers *"Mountain closed"*: *"Fresh snow is on today's post."* |
+| Logged-out riders | Scored runs, sharing and joining need a Reddit login; the server refuses them without one. |
+| A second device | If you already rode on another device, Drop in answers *"You already rode today."* and shows your line. |
+| Network trouble | If the server is busy, your planned line is kept on screen with a **Try again** button, so nothing is lost. |
 | Streak farming | Only today's mountain counts, and each day counts once. |
 | Leaderboard order | One numeric score built from the rules in §6, so the ordering is exact and identical for everyone. |
 | Same mountain for all | Each daily is generated deterministically and posted once under a Redis lock. Two servers racing at midnight can't create two posts (stale-lock takeover after 2 minutes). |
@@ -268,7 +273,7 @@ Untracked Powder is built so the subreddit itself is the game: the mountain is a
   ```
   One emoji per row: ✨ fresh, ❄️ soft, 🌫️ chopped, 🟫 tracked out, 🪂 air. Your name is always in the card: while the app is unapproved Reddit may post it from the app account instead.
 - **Patrol Report:** when a new day starts, the app comments on the new post with yesterday's summary: riders, the Line of the Day with their IQ, and how many Perfect Lines there were. If nobody rode, it says so and invites first chair.
-- Sharing is always a separate, clearly labelled choice, once per run. It's never automatic and never required to play.
+- Sharing is always a separate, clearly labelled choice, once per run. Afterwards the button reads **Shared to comments**. It's never automatic and never required to play.
 
 ### Snoovatars
 Avatars appear on your **rider marker** during the run and on **every leaderboard tab**. If Reddit's snoovatar lookup comes back empty, the app falls back to the profile picture, and riders without either get a clean monogram.
@@ -315,11 +320,11 @@ Your one scored run is the day's challenge, but the mountain stays open to explo
 
 | Screen | What's on it |
 |---|---|
-| **Feed card** (inline post) | Wordmark, day number, date and condition. The mountain with every rider's grooves, drawn live. The mountain's name and one hook line: protect your streak before you ride, or see what the crowd did to your line after (*"Since you dropped: 12 riders. 3 of your 5 fresh cuts still untouched."*). Riders, % still fresh and your streak, then **Drop in**. After your run: your Line IQ, **See your line**, your rank today, a countdown to new snow and tomorrow's condition. On a closed post: *This mountain is closed*, the Line of the Day, and **Ride today's** / **Practice it**. |
+| **Feed card** (inline post) | Wordmark, day number, date and condition. The mountain with every rider's grooves, drawn live. The mountain's name and one hook line: protect your streak before you ride, or see what the crowd did to your line after (*"Since you dropped: 12 riders. 3 of your 5 fresh cuts still untouched."*). Riders, % still fresh and your streak (or *"Untouched. Be the first line on Reddit today."* before anyone has ridden), then **Drop in**. After your run: your Line IQ, **See your line**, your rank today, a countdown to new snow and tomorrow's condition. On a closed post: *This mountain is closed*, the Line of the Day (or *"Nobody rode this mountain."*), and **Ride today's** / **Practice it**. |
 | **Intro** | One card on your first visit: three illustrated tips and the snow legend (Fresh, Soft, Chopped, Tracked, Stash). One tap to start. |
 | **Plan** | The mountain, header with name, number, date and condition (plus the storm refill countdown), and the sound, leaderboard and help buttons. Legal-move rings, the live HUD (rewinds, fresh %, carve, speed), **↙ ↓ ↘**, Undo, Clear and the row counter that becomes **Drop in**. Contextual hints, the dead-end message and the live ticker. |
 | **Ride** | The skier follows your line with snow spray, carve and jump moments, a live score counter and **Skip**. |
-| **Result** | Verdict and Line IQ, the Clean line badge or rewind count, why your IQ is what it is (tracked cells, fresh cuts), the 7-day chain and streak. Score, fresh %, fresh cuts and rank. Patrol rank, the next goal and your IQ trend. "Since you dropped" and the best-line ghost switch. Buttons: Share to comments, Join the patrol, Leaderboard, Practice. Footer: your week total and rank, the countdown to new snow and tomorrow's condition. |
+| **Result** | Verdict and Line IQ, the Rank up, First chair and Clean line badges (or your rewind count), why your IQ is what it is (tracked cells, fresh cuts), the 7-day chain and streak. Score, fresh %, fresh cuts and rank. Patrol rank, the next goal and your IQ trend. "Since you dropped" and the best-line ghost switch. Buttons: Share to comments, Join the patrol, Leaderboard, Practice. Footer: your week total and rank, the countdown to new snow and tomorrow's condition. |
 | **Leaderboard** | Today, This week and Streaks tabs, top 10 with avatars, your row highlighted, and the ranking rule in one line. Tap a Today row to see that rider's line. |
 | **How to ride** | Five illustrated cards covering the whole game. |
 | **Practice / archive** | Today's mountain plus the last 30 mountains, with Line of the Day and your IQ on each. |
