@@ -563,7 +563,10 @@ function Game() {
   const [bottomRef, bottomH] = useHeight();
   const sideW = wide ? 312 : 0;
   const dockLeft = wide && phase === 'result';
-  const insets = dockLeft ? { top: 66, bottom: 12, left: 476, right: sideW } : { top: 66, bottom: bottomH + 6, right: sideW };
+  // the mountain starts below the real header (it wraps to extra chip rows on phones), so no gate hides under it
+  const [headRef, headH] = useHeight();
+  const top = Math.max(66, Math.ceil(headH) + 8);
+  const insets = dockLeft ? { top, bottom: 12, left: 476, right: sideW } : { top, bottom: bottomH + 6, right: sideW };
   const condition = meta?.condition ?? m?.condition ?? 'bluebird';
   const name = meta?.name ?? m?.name ?? '';
   const dayNumber = meta?.dayNumber ?? pd?.dayNumber ?? 0;
@@ -592,7 +595,7 @@ function Game() {
         }}
       />
 
-      <header className="hud-top" style={sideW ? { right: sideW } : undefined} onPointerDown={(e) => e.stopPropagation()}>
+      <header ref={headRef} className="hud-top" style={sideW ? { right: sideW } : undefined} onPointerDown={(e) => e.stopPropagation()}>
         <div className="hud-title">
           <h1 className="display">{name || ' '}</h1>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -611,7 +614,7 @@ function Game() {
       </header>
 
       {highlight && phase !== 'ride' ? (
-        <button className="chip" style={{ position: 'absolute', top: 84, left: 10, zIndex: 3, border: 0, cursor: 'pointer', height: 36 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setHighlight(null)}>
+        <button className="chip" style={{ position: 'absolute', top: top + 18, left: 10, zIndex: 3, border: 0, cursor: 'pointer', height: 36 }} onPointerDown={(e) => e.stopPropagation()} onClick={() => setHighlight(null)}>
           u/{highlight.u}’s line <Icon name="close" />
         </button>
       ) : null}
