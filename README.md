@@ -502,7 +502,7 @@ devvit.json  post entrypoints, permissions, menu, triggers, scheduler, settings
 
 ## 17. Credits and license
 
-- **Code:** © 2026 Madhavan20906, released under the [MIT License](LICENSE). Parts of the build configuration started from Reddit's Devvit Web template (BSD 3-Clause); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- **Code:** © 2026 Madhavan P (Madhavan20906), released under the [MIT License](LICENSE). Parts of the build configuration started from Reddit's Devvit Web template (BSD 3-Clause); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - **Fonts:**
   - Big Shoulders Display (SIL Open Font License) via `@fontsource/big-shoulders-display`.
   - Barlow and Barlow Condensed (SIL Open Font License) via `@fontsource/barlow` and `@fontsource/barlow-condensed`.
