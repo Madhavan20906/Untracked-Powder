@@ -108,6 +108,7 @@ The rules are a pure module (`src/shared/rules.ts`). The client and the server b
 - **Fresh cuts:** the cells where you were first today. The result card says *"You were first on N cells"*.
 - **First chair:** the first rider of the day gets a **First chair** badge on the result card. Until then the mountain says *"Untouched. Be the first line on Reddit today."*
 - **Line IQ:** `floor(100 × your score ÷ the best score possible on the snow as you found it)`. At the moment you drop in, the server runs the exact solver on that snapshot of the mountain, so riding at 00:01 or at 23:59 is equally fair. Raw points depend on when you rode, so they never decide rank.
+- **Best possible score:** the result card shows it in points under your score (*"Best 460"*). It's the score of the best line that was still open when you dropped in, the same number Line IQ divides by. Ride that line and your score equals the best score, which is a Line IQ of 100.
 - **Verdicts** (`iqLabel`):
 
   | Line IQ | Verdict |
@@ -324,7 +325,7 @@ Your one scored run is the day's challenge, but the mountain stays open to explo
 | **Intro** | One card on your first visit: three illustrated tips and the snow legend (Fresh, Soft, Chopped, Tracked, Stash). One tap to start. |
 | **Plan** | The mountain, header with name, number, date and condition (plus the storm refill countdown), and the sound, leaderboard and help buttons. Legal-move rings, the live HUD (rewinds, fresh %, carve, speed), **↙ ↓ ↘**, Undo, Clear and the row counter that becomes **Drop in**. Contextual hints, the dead-end message and the live ticker. |
 | **Ride** | The skier follows your line with snow spray, carve and jump moments, a live score counter and **Skip**. |
-| **Result** | Verdict and Line IQ, the Rank up, First chair and Clean line badges (or your rewind count), why your IQ is what it is (tracked cells, fresh cuts), the 7-day chain and streak. Score, fresh %, fresh cuts and rank. Patrol rank, the next goal and your IQ trend. "Since you dropped" and the best-line ghost switch. Buttons: Share to comments, Join the patrol, Leaderboard, Practice. Footer: your week total and rank, the countdown to new snow and tomorrow's condition. |
+| **Result** | Verdict and Line IQ, the Rank up, First chair and Clean line badges (or your rewind count), why your IQ is what it is (tracked cells, fresh cuts), the 7-day chain and streak. Score with the best possible score under it, fresh %, fresh cuts and rank. Patrol rank, the next goal and your IQ trend. "Since you dropped" and the best-line ghost switch. Buttons: Share to comments, Join the patrol, Leaderboard, Practice. Footer: your week total and rank, the countdown to new snow and tomorrow's condition. |
 | **Leaderboard** | Today, This week and Streaks tabs, top 10 with avatars, your row highlighted, and the ranking rule in one line. Tap a Today row to see that rider's line. |
 | **How to ride** | Five illustrated cards covering the whole game. |
 | **Practice / archive** | Today's mountain plus the last 30 mountains, with Line of the Day and your IQ on each. |
