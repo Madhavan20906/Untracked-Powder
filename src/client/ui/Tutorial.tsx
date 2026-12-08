@@ -98,7 +98,7 @@ function SceneDraw({ rider }: SceneProps) {
     <Slope>
       <Pine c={0} r={2} /><Pine c={4} r={1} /><Pine c={3} r={4} /><Pine c={0} r={5} />
       <circle cx={CX[2]} cy={CY[0]} r="11" fill="none" stroke="#FF5A1F" strokeWidth="2.5" className="tut-pulse" />
-      <polyline points={line(path)} fill="none" stroke="#FF5A1F" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" pathLength={1} className="tut-draw" />
+      <polyline points={line(path)} fill="none" stroke="#FF5A1F" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" pathLength={1} className="tut-draw" style={{ animationTimingFunction: 'linear' }} />
       <g className="tut-fade" style={{ animationDelay: '2.2s' }}>
         {[1, 2, 3].map((c) => <circle key={c} cx={CX[c]} cy="172" r="7" fill="none" stroke="#FF5A1F" strokeWidth="2" opacity=".55" />)}
       </g>
@@ -106,7 +106,7 @@ function SceneDraw({ rider }: SceneProps) {
         <circle cx={CX[2]} cy={CY[0]} r="9" fill="#0E1A2B" opacity=".18" />
         <path d={`M${CX[2]! + 4} ${CY[0]! + 4}l10 18-6 2-4-8-5 6z`} fill="#0E1A2B" />
       </g>
-      <Skier cols={path} begin={2.3} dur={2.4} rider={rider} />
+      <Skier cols={path} begin={0.3} dur={1.8} rider={rider} />
     </Slope>
   );
 }
@@ -122,12 +122,12 @@ function SceneFresh({ rider }: SceneProps) {
           className="tut-draw" style={{ animationDelay: `${i * 0.5}s`, animationDuration: '1.1s' }} />
       ))}
       <polyline points={line([2, 3, 2, 1, 2, 2])} fill="none" stroke="#FF5A1F" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" pathLength={1}
-        className="tut-draw" style={{ animationDelay: '1.7s' }} />
+        className="tut-draw" style={{ animationDelay: '1.7s', animationTimingFunction: 'linear' }} />
       {[[2, 0], [3, 1], [2, 2], [2, 5]].map(([c, r], i) => (
         <path key={i} className="tut-pop" style={{ animationDelay: `${2.4 + i * 0.15}s` }}
           d={`M${CX[c!]! + 10} ${CY[r!]! - 9}l2 5 5 2-5 2-2 5-2-5-5-2 5-2z`} fill="#8FB8DE" />
       ))}
-      <Skier cols={[2, 3, 2, 1, 2, 2]} begin={3.6} dur={2.4} rider={rider} />
+      <Skier cols={[2, 3, 2, 1, 2, 2]} begin={1.7} dur={1.8} rider={rider} />
     </Slope>
   );
 }
@@ -136,7 +136,7 @@ function SceneFresh({ rider }: SceneProps) {
 function SceneCarve({ rider }: SceneProps) {
   return (
     <Slope>
-      <polyline points={line([0, 1, 0, 1, 0, 1])} fill="none" stroke="#FF5A1F" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" pathLength={1} className="tut-draw" />
+      <polyline points={line([0, 1, 0, 1, 0, 1])} fill="none" stroke="#FF5A1F" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" pathLength={1} className="tut-draw" style={{ animationTimingFunction: 'linear' }} />
       {['×1.5', '×2', '×2.5', '×3'].map((t, i) => (
         <text key={t} x={CX[1]! + 22} y={CY[i + 1]! + 4} className="tut-svg-label tut-pop" fill="#FF5A1F" style={{ animationDelay: `${0.5 + i * 0.35}s` }}>{t}</text>
       ))}
@@ -149,7 +149,7 @@ function SceneCarve({ rider }: SceneProps) {
         <rect x={CX[3]! + 14} y={CY[3]! - 30} width="56" height="20" rx="10" fill="#0E1A2B" />
         <text x={CX[3]! + 42} y={CY[3]! - 16} textAnchor="middle" className="tut-svg-label" fill="#FFB547">AIR!</text>
       </g>
-      <Skier cols={[0, 1, 0, 1, 0, 1]} begin={2.2} dur={2.4} rider={rider} />
+      <Skier cols={[0, 1, 0, 1, 0, 1]} begin={0.3} dur={1.8} rider={rider} />
     </Slope>
   );
 }

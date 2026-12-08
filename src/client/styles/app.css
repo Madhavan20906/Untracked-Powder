@@ -195,3 +195,8 @@
 }
 .chip-learn { border: 0; cursor: pointer; background: var(--lodge); color: var(--night); }
 .chip-learn:focus-visible { outline: 3px solid var(--snow); outline-offset: 2px; }
+.result-grip { appearance: none; border: 0; background: none; cursor: grab; display: grid; place-items: center; width: 100%; height: 22px; margin: -10px 0 -4px; padding: 0; touch-action: none; }
+.result-grip span { width: 44px; height: 5px; border-radius: 3px; background: var(--muted); opacity: 0.7; }
+.result-grip:focus-visible { outline: 3px solid var(--lodge); outline-offset: 2px; border-radius: 8px; }
+.result.is-min > :not(.result-grip):not(.result-mini) { display: none; }
+.result-mini { margin: 0; text-align: center; color: var(--snow); }

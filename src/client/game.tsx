@@ -126,6 +126,9 @@ function Game() {
   const [rankUp, setRankUp] = useState<string | null>(null);
   const [intro, setIntro] = useState(false);
   const [tutorial, setTutorial] = useState(false);
+  // the result card can be pulled down to see the mountain and your line; it reopens for each new result
+  const [minFor, setMinFor] = useState<ResultView | null>(null);
+  const gripY = useRef<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [rollover, setRollover] = useState<string | null>(null);
   const [onboarding, setOnboarding] = useState(false);
@@ -679,7 +682,27 @@ function Game() {
       ) : null}
 
       {phase === 'result' && result ? (
-        <section ref={bottomRef} className="result panel" style={{ right: sideW }} onPointerDown={(e) => e.stopPropagation()} aria-live="polite">
+        <section ref={bottomRef} className={`result panel${minFor === result ? ' is-min' : ''}`} style={{ right: sideW }} onPointerDown={(e) => e.stopPropagation()} aria-live="polite">
+          <button
+            className="result-grip"
+            aria-label={minFor === result ? 'Show your result' : 'Hide your result to see the mountain'}
+            aria-expanded={minFor !== result}
+            onPointerDown={(e) => { gripY.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); }}
+            onPointerUp={(e) => {
+              const dy = gripY.current === null ? 0 : e.clientY - gripY.current;
+              gripY.current = null;
+              // drag down hides, drag up shows, a tap toggles
+              if (dy > 24) setMinFor(result);
+              else if (dy < -24) setMinFor(null);
+              else setMinFor(minFor === result ? null : result);
+            }}
+            onClick={(e) => { if (e.detail === 0) setMinFor(minFor === result ? null : result); }}
+          >
+            <span />
+          </button>
+          {minFor === result ? (
+            <p className="result-mini label num">{iqLabel(result.iq)} · {result.iq} Line IQ · pull up for your result</p>
+          ) : null}
           {toast ? <div className="toast" role="status">{toast}</div> : null}
           <div className="result-hero">
             <div className="result-iq">
