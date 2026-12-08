@@ -108,7 +108,7 @@ The rules are a pure module (`src/shared/rules.ts`). The client and the server b
 - **Fresh cuts:** the cells where you were first today. The result card says *"You were first on N cells"*.
 - **First chair:** the first rider of the day gets a **First chair** badge on the result card. Until then the mountain says *"Untouched. Be the first line on Reddit today."*
 - **Line IQ:** `floor(100 × your score ÷ the best score possible on the snow as you found it)`. At the moment you drop in, the server runs the exact solver on that snapshot of the mountain, so riding at 00:01 or at 23:59 is equally fair. Raw points depend on when you rode, so they never decide rank.
-- **Best possible score:** the result card shows it in points under your score (*"Best 460"*). It's the score of the best line that was still open when you dropped in, the same number Line IQ divides by. Ride that line and your score equals the best score, which is a Line IQ of 100.
+- **Best possible score:** the result card shows it in points under your score (*"Best possible 460"*). It's the score of the best line that was still open when you dropped in, the same number Line IQ divides by. Ride that line and your score equals the best score, which is a Line IQ of 100.
 - **Verdicts** (`iqLabel`):
 
   | Line IQ | Verdict |
