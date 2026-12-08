@@ -36,6 +36,8 @@ type ResultView = {
   bestLine: number[];
   iq: number;
   score: number;
+  /** best score possible on the snow as it was at drop time (Line IQ = score / best) */
+  best: number;
   freshPct: number;
   freshCuts: number;
   ridersBefore: number;
@@ -89,7 +91,7 @@ function fromRun(r: RunResult, w: number, h: number): ResultView {
     practice: false,
     line: decodeLine(r.line, w, h) ?? [],
     bestLine: decodeLine(r.bestLine, w, h) ?? [],
-    iq: r.iq, score: r.score, freshPct: r.freshPct, freshCuts: r.freshCuts, ridersBefore: r.ridersBefore,
+    iq: r.iq, score: r.score, best: r.best, freshPct: r.freshPct, freshCuts: r.freshCuts, ridersBefore: r.ridersBefore,
     rank: r.rank, riders: r.riders, streak: r.streak, shared: r.shared,
     week: r.week, weekRank: r.weekRank, riderNo: r.riderNo, encoded: r.line, rowTiers: r.rowTiers, rewinds: r.rewinds,
   };
@@ -395,7 +397,7 @@ function Game() {
     setOnboarding(false);
     if (!server) {
       setResult({
-        practice: true, rewinds: rw, line, bestLine: bestCols, iq: localIQ, score: mine.score, freshPct: mine.freshPct, freshCuts: mine.freshCuts,
+        practice: true, rewinds: rw, line, bestLine: bestCols, iq: localIQ, score: mine.score, best, freshPct: mine.freshPct, freshCuts: mine.freshCuts,
         ridersBefore: practice?.riders ?? 0, rank: 0, riders: practice?.riders ?? 0, streak: 0,
         week: 0, weekRank: 0, riderNo: 0, encoded: '', rowTiers: rowTiersOf(mine.cells),
       });
@@ -690,7 +692,7 @@ function Game() {
             </div>
           </div>
           <div className="result-row">
-            <div className="stat"><span className="label">Score</span><span className="stat-v num">{fmt(result.score)}</span></div>
+            <div className="stat"><span className="label">Score</span><span className="stat-v num">{fmt(result.score)}</span><span className="label num">Best {fmt(result.best)}</span></div>
             <div className="stat"><span className="label">Fresh</span><span className="stat-v num">{result.freshPct}%</span></div>
             <div className="stat"><span className="label">Fresh cuts</span><span className="stat-v num">{result.freshCuts}</span></div>
             <div className="stat"><span className="label">{result.practice ? 'Riders' : 'Rank'}</span><span className="stat-v num">{result.practice ? fmt(result.riders) : `#${result.rank}`}<span className="label" style={{ marginLeft: 4 }}>{result.practice ? '' : `of ${fmt(result.riders)}`}</span></span></div>
