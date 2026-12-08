@@ -678,8 +678,15 @@ export class Stage {
     ctx.fillStyle = P.lodge;
     ctx.fillRect(-3.2, -15, 6.4, 2);
     ctx.restore();
-    // badge
-    const bx = p.x, by = p.y - lift - 30 * scale;
+    // badge floats above the helmet like a name tag (the whole skier stays visible), with a small pointer down to it
+    const bx = p.x, by = p.y - lift - 20 * scale - 18;
+    ctx.fillStyle = P.patrol;
+    ctx.beginPath();
+    ctx.moveTo(bx - 4, by + 9);
+    ctx.lineTo(bx + 4, by + 9);
+    ctx.lineTo(bx, by + 16);
+    ctx.closePath();
+    ctx.fill();
     ctx.fillStyle = P.snow;
     ctx.beginPath();
     ctx.arc(bx, by, 11, 0, Math.PI * 2);
