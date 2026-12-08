@@ -692,7 +692,7 @@ function Game() {
             </div>
           </div>
           <div className="result-row">
-            <div className="stat"><span className="label">Score</span><span className="stat-v num">{fmt(result.score)}</span><span className="label num">Best {fmt(result.best)}</span></div>
+            <div className="stat"><span className="label">Score</span><span className="stat-v num">{fmt(result.score)}</span><span className="label num">Best possible {fmt(result.best)}</span></div>
             <div className="stat"><span className="label">Fresh</span><span className="stat-v num">{result.freshPct}%</span></div>
             <div className="stat"><span className="label">Fresh cuts</span><span className="stat-v num">{result.freshCuts}</span></div>
             <div className="stat"><span className="label">{result.practice ? 'Riders' : 'Rank'}</span><span className="stat-v num">{result.practice ? fmt(result.riders) : `#${result.rank}`}<span className="label" style={{ marginLeft: 4 }}>{result.practice ? '' : `of ${fmt(result.riders)}`}</span></span></div>
