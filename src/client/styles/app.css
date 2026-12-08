@@ -200,3 +200,7 @@
 .result-grip:focus-visible { outline: 3px solid var(--lodge); outline-offset: 2px; border-radius: 8px; }
 .result.is-min > :not(.result-grip):not(.result-mini) { display: none; }
 .result-mini { margin: 0; text-align: center; color: var(--snow); }
+.result-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+.result-split .btn { min-height: 52px; padding: 0 10px; font-size: 16px; white-space: normal; line-height: 1.1; text-align: center; }
+.btn-ride { background: var(--glacier); color: var(--night); }
+.btn-ride:hover { background: #a3c6e6; }

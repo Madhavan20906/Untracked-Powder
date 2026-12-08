@@ -759,9 +759,13 @@ function Game() {
             </div>
           ) : (
             <>
-              <button className="btn btn-primary" onClick={(e) => void share(e.nativeEvent)} disabled={Boolean(result.shared) || busy}>
-                {result.shared ? 'Shared to comments' : 'Share to comments'}
-              </button>
+              <div className="result-split">
+                <button className="btn btn-primary" onClick={(e) => void share(e.nativeEvent)} disabled={Boolean(result.shared) || busy}>
+                  {result.shared ? 'Shared to comments' : 'Share to comments'}
+                </button>
+                {/* unranked practice on the mountain you're on: the same practice mode as Practice → Today's mountain */}
+                {init?.isToday ? <button className="btn btn-ride" onClick={practiceToday}>Ride again</button> : null}
+              </div>
               <div className="result-actions">
                 {!subscribed ? <button className="btn btn-quiet" onClick={(e) => void subscribe(e.nativeEvent)}>Join the patrol</button> : null}
                 <button className="btn btn-quiet" onClick={() => setSheet('lb')}>Leaderboard</button>

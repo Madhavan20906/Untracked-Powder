@@ -304,7 +304,7 @@ The result card has a separate **Join the patrol** button so tomorrow's mountain
 
 Your one scored run is the day's challenge, but the mountain stays open to explore.
 
-**Practice today's mountain:** after your scored run, **Practice → Today's mountain** lets you *keep trying lines on the snow as it is right now*.
+**Practice today's mountain:** after your scored run, **Ride again** on the result card (or **Practice → Today's mountain**) lets you *keep trying lines on the snow as it is right now*.
 
 **Past mountains:** the archive lists the last 30 mountains, each with its condition, rider count, **Line of the Day** and, if you rode it, your own Line IQ. Tap one to ride it.
 
@@ -325,7 +325,7 @@ Your one scored run is the day's challenge, but the mountain stays open to explo
 | **Tutorial** | Seven animated steps on your first visit, with your snoovatar skiing the example lines. Skip, Back and Next, progress dots, and keyboard support (← → and Esc). Replay it from **How to play** or **?** → **Watch the tutorial**. |
 | **Plan** | The mountain, header with name, number, date and condition (plus the storm refill countdown), and the sound, leaderboard and help buttons, plus a **How to play** pill until your first scored run. Legal-move rings, the live HUD (rewinds, fresh %, carve, speed), **↙ ↓ ↘**, Undo, Clear and the row counter that becomes **Drop in**. Contextual hints, the dead-end message and the live ticker. |
 | **Ride** | The skier follows your line with snow spray, carve and jump moments, a live score counter and **Skip**. |
-| **Result** | Verdict and Line IQ, the Rank up, First chair and Clean line badges (or your rewind count), why your IQ is what it is (tracked cells, fresh cuts), the 7-day chain and streak. Score with the best possible score under it, fresh %, fresh cuts and rank. Patrol rank, the next goal and your IQ trend. "Since you dropped" and the best-line ghost switch. A pull handle on top: drag it down (or tap) to shrink the card and see the mountain and your line, and drag it back up to return. Buttons: Share to comments, Join the patrol, Leaderboard, Practice. Footer: your week total and rank, the countdown to new snow and tomorrow's condition. |
+| **Result** | Verdict and Line IQ, the Rank up, First chair and Clean line badges (or your rewind count), why your IQ is what it is (tracked cells, fresh cuts), the 7-day chain and streak. Score with the best possible score under it, fresh %, fresh cuts and rank. Patrol rank, the next goal and your IQ trend. "Since you dropped" and the best-line ghost switch. A pull handle on top: drag it down (or tap) to shrink the card and see the mountain and your line, and drag it back up to return. Buttons: Share to comments and Ride again (an unranked practice run on the same mountain), then Join the patrol, Leaderboard, Practice. Footer: your week total and rank, the countdown to new snow and tomorrow's condition. |
 | **Leaderboard** | Today, This week and Streaks tabs, top 10 with avatars, your row highlighted, and the ranking rule in one line. Tap a Today row to see that rider's line. |
 | **How to ride** | **Watch the tutorial**, then five illustrated cards covering the whole game. |
 | **Practice / archive** | Today's mountain plus the last 30 mountains, with Line of the Day and your IQ on each. |
