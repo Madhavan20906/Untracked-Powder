@@ -101,11 +101,13 @@ button { font: inherit; color: inherit; }
 
 .toast {
   position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(100% + 10px);
-  background: var(--night); color: var(--snow); border-radius: 999px; padding: 10px 16px; white-space: nowrap;
-  font: 600 14px/1 var(--ui); box-shadow: 0 6px 20px rgba(0,0,0,0.3); animation: rise 220ms var(--ease);
+  background: var(--night); color: var(--snow); border-radius: 16px; padding: 10px 16px; width: max-content; max-width: calc(100% - 24px); text-align: center;
+  font: 600 14px/1.25 var(--ui); box-shadow: 0 6px 20px rgba(0,0,0,0.3); animation: rise-centred 220ms var(--ease);
 }
 
 @keyframes rise { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* for centred messages (left: 50%): keeps translateX(-50%) while sliding in, so they never stick out sideways */
+@keyframes rise-centred { from { transform: translate(-50%, 16px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); } }
 
