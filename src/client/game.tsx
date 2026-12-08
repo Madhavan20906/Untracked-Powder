@@ -26,6 +26,7 @@ import type { Stage } from './render/stage.ts';
 import { MountainCanvas } from './ui/MountainCanvas.tsx';
 import { CountUp, Icon, WeekChain } from './ui/bits.tsx';
 import { Intro } from './ui/Intro.tsx';
+import { Tutorial } from './ui/Tutorial.tsx';
 import { ArchiveSheet, HelpSheet, LeaderboardSheet } from './ui/Sheets.tsx';
 
 type Practice = { day: DayMeta; tracks: number[]; riders: number; recent: RecentLine[] };
@@ -124,6 +125,7 @@ function Game() {
   const [subscribed, setSubscribed] = useState(false);
   const [rankUp, setRankUp] = useState<string | null>(null);
   const [intro, setIntro] = useState(false);
+  const [tutorial, setTutorial] = useState(false);
   const [busy, setBusy] = useState(false);
   const [rollover, setRollover] = useState<string | null>(null);
   const [onboarding, setOnboarding] = useState(false);
@@ -193,7 +195,7 @@ function Game() {
     if (init.isToday && !init.me.run && !init.me.stats.onboarded && !lsGet('ft:onb')) {
       setOnboarding(true);
       if (lsGet('ft:intro')) hintOnce('gate');
-      else setIntro(true);
+      else setTutorial(true); // first visit: the full tutorial, in place of the one-card intro
     }
   }, [init, day.m, hintOnce]);
 
@@ -202,7 +204,7 @@ function Game() {
     const s = stage.current;
     if (!s) return;
     s.line = phase === 'result' && result ? result.line : cols;
-    s.planning = phase === 'plan' && sheet === null && !intro;
+    s.planning = phase === 'plan' && sheet === null && !intro && !tutorial;
     s.cursorCol = cursor;
     s.ghost = phase === 'result' && ghost && result ? result.bestLine : null;
     s.highlight = highlight?.cols ?? null;
@@ -445,7 +447,7 @@ function Game() {
   // ── keyboard play
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if (sheet || intro) return;
+      if (sheet || intro || tutorial) return;
       if (phase === 'ride' && (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape')) { stage.current?.skipRide(); e.preventDefault(); return; }
       if (phase !== 'plan' || !m) return;
       const cur = colsRef.current;
@@ -463,7 +465,7 @@ function Game() {
     };
     window.addEventListener('keydown', on);
     return () => window.removeEventListener('keydown', on);
-  }, [phase, m, sheet, intro, cursor, step, undo, drop]);
+  }, [phase, m, sheet, intro, tutorial, cursor, step, undo, drop]);
 
   // ── result actions
   /** Asks for the player's consent to act as them (Devvit shows the prompt); never throws. */
@@ -767,6 +769,15 @@ function Game() {
           }}
         />
       ) : null}
+      {tutorial ? (
+        <Tutorial
+          onDone={() => {
+            setTutorial(false);
+            lsSet('ft:intro', '1');
+            hintOnce('gate');
+          }}
+        />
+      ) : null}
       {hint || deadEnd ? <div className="hint" role="status" style={{ bottom: bottomH + 16 }}>{deadEnd && m ? deadEndText(undosToEscape(m, cols)) : hint}</div> : null}
       {tickerOn && day.ticker && !hint && phase === 'plan' ? (
         <div className="ticker num" style={{ bottom: bottomH + 14 }}>u/{day.ticker.u} just dropped in</div>
@@ -786,7 +797,7 @@ function Game() {
 
       {sheet === 'lb' ? <LeaderboardSheet onClose={() => setSheet(null)} onPick={pickRider} rode={Boolean(init?.me.run)} isToday={Boolean(init?.isToday)} /> : null}
       {sheet === 'archive' ? <ArchiveSheet onClose={() => setSheet(null)} onPick={(d) => void pickArchive(d)} today={todayId()} onToday={init?.isToday && init.me.run ? practiceToday : undefined} /> : null}
-      {sheet === 'help' ? <HelpSheet onClose={() => setSheet(null)} /> : null}
+      {sheet === 'help' ? <HelpSheet onClose={() => setSheet(null)} onTutorial={() => { setSheet(null); setTutorial(true); }} /> : null}
       <span className="sr-only" aria-live="polite">{phase === 'plan' ? `${cols.length} of ${m?.h ?? 0} rows, ${rewinds} rewind${rewinds === 1 ? '' : 's'}.` : ''}</span>
     </main>
   );

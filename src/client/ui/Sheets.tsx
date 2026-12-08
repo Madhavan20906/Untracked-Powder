@@ -124,7 +124,7 @@ const Art = {
   ),
 };
 
-export function HelpSheet({ onClose }: { onClose: () => void }) {
+export function HelpSheet({ onClose, onTutorial }: { onClose: () => void; onTutorial: () => void }) {
   const cards: [ReactNode, string, string][] = [
     [Art.draw, 'Draw your line', 'Drag from a gate at the top down to the lodge to draw your line: one cell per row, straight or one across. Tap Undo to correct your route. Tap Drop in to ride it. Read ahead: trees can box you in.'],
     [Art.fresh, 'Fresh beats tracked', 'Every rider before you leaves tracks. Fresh snow scores full; soft, chopped and tracked-out snow score less. Stashes are deep.'],
@@ -134,6 +134,7 @@ export function HelpSheet({ onClose }: { onClose: () => void }) {
   ];
   return (
     <Sheet title="How to ride" onClose={onClose}>
+      <button className="btn btn-primary help-tutorial" onClick={onTutorial}>Watch the tutorial</button>
       <div className="help-cards">
         {cards.map(([art, h, p]) => (
           <article key={h} className="help-card">
