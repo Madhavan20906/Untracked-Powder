@@ -1,11 +1,46 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { prefersReducedMotion } from '../lib/game.ts';
 
 // Mini mountain used by every scene: 5 columns × 6 rows inside a 300×190 view.
 const CX = [54, 102, 150, 198, 246];
 const CY = [34, 58, 82, 106, 130, 154];
 const at = (c: number, r: number) => `${CX[c]},${CY[r]}`;
 const line = (cols: readonly number[], r0 = 0) => cols.map((c, i) => at(c, r0 + i)).join(' ');
+const pathD = (cols: readonly number[], r0 = 0) => `M${cols.map((c, i) => at(c, r0 + i)).join(' L')}`;
+
+/** Who rides the scenes: the player's own snoovatar when Reddit gives us one. */
+type Rider = { avatar?: string | undefined; reduced: boolean };
+type SceneProps = { rider: Rider };
+
+/** The player skiing down a scene's line once it is drawn (still at the bottom when motion is reduced). */
+function Skier({ cols, begin, dur, rider }: { cols: readonly number[]; begin: number; dur: number; rider: Rider }) {
+  const end = cols.length - 1;
+  const look = rider.avatar ? (
+    <image href={rider.avatar} x={-13} y={-36} width={26} height={34} preserveAspectRatio="xMidYMax meet" />
+  ) : (
+    <g>
+      <rect x={-5} y={-17} width={10} height={13} rx={4} fill="#FF5A1F" />
+      <circle cx={0} cy={-22} r={5} fill="#0E1A2B" />
+      <rect x={-5} y={-25} width={10} height={3} rx={1.5} fill="#FFB547" />
+    </g>
+  );
+  const body = (
+    <g>
+      <ellipse cx={0} cy={1} rx={12} ry={3} fill="#0E1A2B" opacity={0.15} />
+      <path d="M-12 -2h24" stroke="#0E1A2B" strokeWidth={2.5} strokeLinecap="round" />
+      {look}
+    </g>
+  );
+  if (rider.reduced) return <g transform={`translate(${CX[cols[end]!]} ${CY[end]})`}>{body}</g>;
+  return (
+    <g opacity={0}>
+      {body}
+      <set attributeName="opacity" to="1" begin={`${begin}s`} fill="freeze" />
+      <animateMotion path={pathD(cols)} begin={`${begin}s`} dur={`${dur}s`} fill="freeze" calcMode="paced" />
+    </g>
+  );
+}
 
 function Pine({ c, r }: { c: number; r: number }) {
   const x = CX[c]!, y = CY[r]!;
@@ -57,7 +92,7 @@ function SceneDaily() {
 }
 
 /** Step 2: tap a gate, step down row by row; rings show the legal next moves. */
-function SceneDraw() {
+function SceneDraw({ rider }: SceneProps) {
   const path = [2, 2, 1, 2, 3, 2];
   return (
     <Slope>
@@ -71,12 +106,13 @@ function SceneDraw() {
         <circle cx={CX[2]} cy={CY[0]} r="9" fill="#0E1A2B" opacity=".18" />
         <path d={`M${CX[2]! + 4} ${CY[0]! + 4}l10 18-6 2-4-8-5 6z`} fill="#0E1A2B" />
       </g>
+      <Skier cols={path} begin={2.3} dur={2.4} rider={rider} />
     </Slope>
   );
 }
 
 /** Step 3: earlier riders' grooves; your line takes the fresh snow. */
-function SceneFresh() {
+function SceneFresh({ rider }: SceneProps) {
   const tracked = [[1, 1, 1, 0, 1, 1], [1, 0, 1, 1, 1, 2], [3, 3, 4, 3, 4, 3]];
   return (
     <Slope>
@@ -91,12 +127,13 @@ function SceneFresh() {
         <path key={i} className="tut-pop" style={{ animationDelay: `${2.4 + i * 0.15}s` }}
           d={`M${CX[c!]! + 10} ${CY[r!]! - 9}l2 5 5 2-5 2-2 5-2-5-5-2 5-2z`} fill="#8FB8DE" />
       ))}
+      <Skier cols={[2, 3, 2, 1, 2, 2]} begin={3.6} dur={2.4} rider={rider} />
     </Slope>
   );
 }
 
 /** Step 4: S-turns build a combo; two straight cells launch a cliff jump. */
-function SceneCarve() {
+function SceneCarve({ rider }: SceneProps) {
   return (
     <Slope>
       <polyline points={line([0, 1, 0, 1, 0, 1])} fill="none" stroke="#FF5A1F" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" pathLength={1} className="tut-draw" />
@@ -112,6 +149,7 @@ function SceneCarve() {
         <rect x={CX[3]! + 14} y={CY[3]! - 30} width="56" height="20" rx="10" fill="#0E1A2B" />
         <text x={CX[3]! + 42} y={CY[3]! - 16} textAnchor="middle" className="tut-svg-label" fill="#FFB547">AIR!</text>
       </g>
+      <Skier cols={[0, 1, 0, 1, 0, 1]} begin={2.2} dur={2.4} rider={rider} />
     </Slope>
   );
 }
@@ -198,7 +236,7 @@ function SceneDailyLoop() {
   );
 }
 
-type Step = { scene: () => ReactNode; kicker: string; title: string; body: ReactNode };
+type Step = { scene: (p: SceneProps) => ReactNode; kicker: string; title: string; body: ReactNode };
 
 const STEPS: Step[] = [
   {
@@ -232,8 +270,9 @@ const STEPS: Step[] = [
 ];
 
 /** Full walkthrough: shown on a first visit and replayable from How to ride. Skip any time. */
-export function Tutorial({ onDone }: { onDone: () => void }) {
+export function Tutorial({ onDone, avatar }: { onDone: () => void; avatar?: string | undefined }) {
   const [i, setI] = useState(0);
+  const rider = useMemo<Rider>(() => ({ avatar, reduced: prefersReducedMotion() }), [avatar]);
   const next = useRef<HTMLButtonElement>(null);
   const last = i === STEPS.length - 1;
   const go = useCallback((d: number) => setI((v) => Math.max(0, Math.min(STEPS.length - 1, v + d))), []);
@@ -262,7 +301,7 @@ export function Tutorial({ onDone }: { onDone: () => void }) {
           <button className="btn btn-quiet tut-skip" onClick={onDone}>Skip</button>
         </header>
         <div className="tut-stage" key={i}>
-          <Scene />
+          <Scene rider={rider} />
           <p className="label tut-kicker">{step.kicker}</p>
           <h2 id="tut-title" className="display">{step.title}</h2>
           <p className="tut-body">{step.body}</p>

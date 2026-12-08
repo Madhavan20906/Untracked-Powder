@@ -47,7 +47,7 @@ The twist is that **every rider before you leaves tracks, and tracked snow is wo
 ## 1. How to play
 
 1. **Open today's post** in the subreddit. The card in the feed already shows the date, the condition, the mountain's name, every rider's grooves so far, the rider count and how much snow is still fresh. Tap **Drop in**.
-2. **First time?** A one-card intro, *One run a day: find the line nobody took*, teaches the whole game in three lines (draw your line; fresh snow scores most; zig-zag for a combo or go straight 2 cells to jump) plus a legend of the snow types. Tap **Got it**. After that, short hints appear only at the moment they matter.
+2. **First time?** A seven-step animated **tutorial** opens before your first run: one mountain a day, drawing your line, fresh vs tracked snow, carving and cliff jumps, dead ends and rewinds, Line IQ against the best possible score, and the daily loop. Your own snoovatar skis down the example lines. **Skip** is on every step. Until your first scored run, **How to play** on the feed card and a **How to play** pill in the game header bring it back, and **?** → **Watch the tutorial** replays it any time. After that, short hints appear only at the moment they matter.
 3. **Draw your line** from a gate (the flags at the top) down to the lodge, one row at a time:
 
    | Device | Pick a gate | Step | Undo | Drop in |
@@ -135,7 +135,7 @@ The rules are a pure module (`src/shared/rules.ts`). The client and the server b
 - **Dead-end help:** if no legal line can reach the lodge from where you are, the game says *"Dead end. Undo N steps to find a way down."* It works out N with the same rules (`canFinish` and `undosToEscape` in `src/client/lib/planner.ts`), so it's never a guess.
 - **The live HUD** shows your rewinds, how fresh your line is so far, your carve multiplier (×1.0 to ×3.5, as five pips) and your speed (two pips; gold when you're fast enough to jump). It never shows points, so you can't probe for the answer (§5).
 - **The best-line ghost:** after your run, a switch on the result card draws *the best line still open when you dropped in* over the mountain. That way every run teaches you something.
-- **How to ride:** the **?** button opens five illustrated cards (Draw your line, Fresh beats tracked, Carve or fly, Chase the Perfect Line, Ride every day) at any time.
+- **How to ride:** the **?** button opens five illustrated cards (Draw your line, Fresh beats tracked, Carve or fly, Chase the Perfect Line, Ride every day) at any time, with a **Watch the tutorial** button on top.
 
 ---
 
@@ -321,13 +321,13 @@ Your one scored run is the day's challenge, but the mountain stays open to explo
 
 | Screen | What's on it |
 |---|---|
-| **Feed card** (inline post) | Wordmark, day number, date and condition. The mountain with every rider's grooves, drawn live. The mountain's name and one hook line: protect your streak before you ride, or see what the crowd did to your line after (*"Since you dropped: 12 riders. 3 of your 5 fresh cuts still untouched."*). Riders, % still fresh and your streak (or *"Untouched. Be the first line on Reddit today."* before anyone has ridden), then **Drop in**. After your run: your Line IQ, **See your line**, your rank today, a countdown to new snow and tomorrow's condition. On a closed post: *This mountain is closed*, the Line of the Day (or *"Nobody rode this mountain."*), and **Ride today's** / **Practice it**. |
-| **Intro** | One card on your first visit: three illustrated tips and the snow legend (Fresh, Soft, Chopped, Tracked, Stash). One tap to start. |
-| **Plan** | The mountain, header with name, number, date and condition (plus the storm refill countdown), and the sound, leaderboard and help buttons. Legal-move rings, the live HUD (rewinds, fresh %, carve, speed), **↙ ↓ ↘**, Undo, Clear and the row counter that becomes **Drop in**. Contextual hints, the dead-end message and the live ticker. |
+| **Feed card** (inline post) | Wordmark, day number, date and condition. The mountain with every rider's grooves, drawn live. The mountain's name and one hook line: protect your streak before you ride, or see what the crowd did to your line after (*"Since you dropped: 12 riders. 3 of your 5 fresh cuts still untouched."*). Riders, % still fresh and your streak (or *"Untouched. Be the first line on Reddit today."* before anyone has ridden), then **Drop in**, with **How to play** beside it for players who have never ridden. After your run: your Line IQ, **See your line**, your rank today, a countdown to new snow and tomorrow's condition. On a closed post: *This mountain is closed*, the Line of the Day (or *"Nobody rode this mountain."*), and **Ride today's** / **Practice it**. |
+| **Tutorial** | Seven animated steps on your first visit, with your snoovatar skiing the example lines. Skip, Back and Next, progress dots, and keyboard support (← → and Esc). Replay it from **How to play** or **?** → **Watch the tutorial**. |
+| **Plan** | The mountain, header with name, number, date and condition (plus the storm refill countdown), and the sound, leaderboard and help buttons, plus a **How to play** pill until your first scored run. Legal-move rings, the live HUD (rewinds, fresh %, carve, speed), **↙ ↓ ↘**, Undo, Clear and the row counter that becomes **Drop in**. Contextual hints, the dead-end message and the live ticker. |
 | **Ride** | The skier follows your line with snow spray, carve and jump moments, a live score counter and **Skip**. |
 | **Result** | Verdict and Line IQ, the Rank up, First chair and Clean line badges (or your rewind count), why your IQ is what it is (tracked cells, fresh cuts), the 7-day chain and streak. Score with the best possible score under it, fresh %, fresh cuts and rank. Patrol rank, the next goal and your IQ trend. "Since you dropped" and the best-line ghost switch. Buttons: Share to comments, Join the patrol, Leaderboard, Practice. Footer: your week total and rank, the countdown to new snow and tomorrow's condition. |
 | **Leaderboard** | Today, This week and Streaks tabs, top 10 with avatars, your row highlighted, and the ranking rule in one line. Tap a Today row to see that rider's line. |
-| **How to ride** | Five illustrated cards covering the whole game. |
+| **How to ride** | **Watch the tutorial**, then five illustrated cards covering the whole game. |
 | **Practice / archive** | Today's mountain plus the last 30 mountains, with Line of the Day and your IQ on each. |
 | **Desktop side panel** | On wide screens: *Today on the hill* with riders, % still fresh and the live feed of who just dropped in, Leaderboard and Past mountains buttons, and the keyboard shortcuts. |
 
@@ -450,7 +450,7 @@ If any step before posting fails, the lock is released so the next hourly run re
 ## 15. Accessibility and polish
 
 - **Not colour alone:** each snow tier has its own texture (sparkles, faint grooves, crosshatch, corduroy) as well as its shade, and share cards use distinct emoji.
-- **Accessible:** full keyboard play (←/→ to pick a gate, ← ↓ → to step, Backspace to undo, Enter to drop in, Space, Enter or Esc to skip the ride), labelled controls, visible focus rings, `prefers-reduced-motion` support (no floating score pop-ups or count-up animation), live-region announcements ("9 of 16 rows, 2 rewinds" and the result), and layouts that work from 390 px phones up to desktop with a side panel. No scrolling during play.
+- **Accessible:** full keyboard play (←/→ to pick a gate, ← ↓ → to step, Backspace to undo, Enter to drop in, Space, Enter or Esc to skip the ride; ← → and Esc in the tutorial), labelled controls, visible focus rings, `prefers-reduced-motion` support (no floating score pop-ups, count-up or tutorial animation: each tutorial scene shows its finished picture), live-region announcements ("9 of 16 rows, 2 rewinds" and the result), and layouts that work from 390 px phones up to desktop with a side panel. No scrolling during play.
 - **Sound and touch:** all sound is synthesised with the WebAudio API (wind, carve swishes, landing thumps, and a chime at the lodge for a line of 75 IQ or better) and starts **muted**. Haptic taps play on supported phones.
 - **Handmade look:** a poster-style alpine world with snowy pines, rock bands, a glowing lodge and rotating skies, set in Big Shoulders Display and Barlow. All graphics are drawn in code on Canvas2D; there are no image or audio assets apart from the app icon.
 

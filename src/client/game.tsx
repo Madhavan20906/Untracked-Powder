@@ -197,6 +197,12 @@ function Game() {
       if (lsGet('ft:intro')) hintOnce('gate');
       else setTutorial(true); // first visit: the full tutorial, in place of the one-card intro
     }
+    // "How to play" on the feed card asks for the tutorial before the first run
+    if (lsGet('ft:tut-req')) {
+      lsSet('ft:tut-req', '');
+      setIntro(false);
+      setTutorial(true);
+    }
   }, [init, day.m, hintOnce]);
 
   // keep the stage in sync
@@ -608,6 +614,7 @@ function Game() {
             <span className="chip num">{dayLabel(meta?.dayId ?? m?.dayId ?? '', condition)}</span>
             {isPractice ? <span className="chip" style={{ background: 'var(--lodge)', color: 'var(--night)' }}>Practice · not ranked</span> : null}
             {!isPractice && init?.nextStormAt && nextHour < init.nextDayAt ? <span className="chip num">Refill in {countdown(nextHour - now)}</span> : null}
+            {!isPractice && init?.isToday && !init.me.run && init.me.stats.runs === 0 ? <button className="chip chip-learn" onClick={() => setTutorial(true)}>How to play</button> : null}
           </div>
         </div>
         <div className="hud-actions">
@@ -771,6 +778,7 @@ function Game() {
       ) : null}
       {tutorial ? (
         <Tutorial
+          avatar={init?.me.snoovatar}
           onDone={() => {
             setTutorial(false);
             lsSet('ft:intro', '1');

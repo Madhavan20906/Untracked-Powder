@@ -193,3 +193,5 @@
 @media (prefers-reduced-motion: reduce) {
   .tut *, .tut-stage { animation: none !important; }
 }
+.chip-learn { border: 0; cursor: pointer; background: var(--lodge); color: var(--night); }
+.chip-learn:focus-visible { outline: 3px solid var(--snow); outline-offset: 2px; }

@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { navigateTo, requestExpandedMode, showLoginPrompt } from '@devvit/web/client';
 import { addDays, CONDITION_LABEL, conditionFor, dayDate, dayLabel } from '../shared/daily.ts';
 import { decodeLine } from '../shared/encoding.ts';
-import { countdown, fmt, freshPct, postDay, postUrl, sinceYou, todayId } from './lib/game.ts';
+import { countdown, fmt, freshPct, lsSet, postDay, postUrl, sinceYou, todayId } from './lib/game.ts';
 import { useDay } from './lib/useDay.ts';
 import { useNow } from './lib/useNow.ts';
 import type { Animate } from './lib/useDay.ts';
@@ -114,6 +114,14 @@ function Inline() {
       <button className="btn btn-primary inline-drop" onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}>
         See your line <span className="iq-badge num">{run.iq} IQ</span>
       </button>
+    );
+  } else if (init && init.me.stats.runs === 0) {
+    // never ridden: the tutorial is one tap away, before the day's only scored run
+    cta = (
+      <div className="inline-ctas">
+        <button className="btn btn-quiet" onClick={(e) => { lsSet('ft:tut-req', '1'); requestExpandedMode(e.nativeEvent, 'game'); }}>How to play</button>
+        <button className="btn btn-primary" onClick={drop} disabled={!m}>{init.me.loggedIn ? 'Drop in' : 'Log in to ride'}</button>
+      </div>
     );
   } else {
     cta = (
